@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
 	clone,
+	formatBytes,
 	formatLogFileName,
 	isCacheWarmingPayload,
 	redactHeaders,
@@ -116,6 +117,14 @@ test('formatLogFileName uses a sortable timestamp and supports rotation parts', 
 		formatLogFileName('abcdef12-3456-7890-abcd-ef1234567890', date, 2),
 		'2026-01-02T03-04-05-678Z-abcdef12-part2.jsonl'
 	);
+});
+
+test('formatBytes formats human-readable sizes', () => {
+	assert.equal(formatBytes(0), '0 B');
+	assert.equal(formatBytes(1023), '1023 B');
+	assert.equal(formatBytes(1024), '1.0 KiB');
+	assert.equal(formatBytes(1536), '1.5 KiB');
+	assert.equal(formatBytes(10 * 1024 * 1024), '10 MiB');
 });
 
 test('shouldRotate only rotates after the first record', () => {

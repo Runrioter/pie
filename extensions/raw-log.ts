@@ -24,7 +24,7 @@
  *   redacted. Payloads contain the full conversation — keep `.pi/logs/` out of git.
  * - Writes are asynchronous; a hard crash can lose records still queued.
  */
-import { appendFile, chmod, mkdir, stat } from 'node:fs/promises';
+import { appendFile, chmod, mkdir, readdir, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
 	CONFIG_DIR_NAME,
@@ -33,6 +33,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import {
 	clone,
+	formatBytes,
 	formatLogFileName,
 	isCacheWarmingPayload,
 	redactHeaders,
@@ -61,6 +62,28 @@ export interface RawLogOptions {
 }
 
 type LogRecord = Record<string, unknown>;
+
+async function listLogFiles(dir: string): Promise<{ path: string; size: number }[]> {
+	let entries;
+	try {
+		entries = await readdir(dir, { withFileTypes: true });
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+		throw error;
+	}
+	const files: { path: string; size: number }[] = [];
+	for (const entry of entries) {
+		if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
+		const path = join(dir, entry.name);
+		try {
+			const info = await stat(path);
+			files.push({ path, size: info.size });
+		} catch {
+			// The file may have disappeared between readdir and stat.
+		}
+	}
+	return files;
+}
 
 export function createRawLogExtension(options: RawLogOptions = {}) {
 	const maxFileBytes = options.maxFileBytes ?? DEFAULTS.maxFileBytes;
@@ -98,6 +121,29 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			enabled = false;
 			ctx.ui.setStatus(STATUS_KEY, 'raw-log ERROR');
 			ctx.ui.notify(`raw-log: write failed — ${String(error)}`, 'error');
+		}
+
+		function resetLogState(ctx: ExtensionContext) {
+			enabled = false;
+			broken = false;
+			logFile = undefined;
+			logDir = undefined;
+			logBytes = 0;
+			part = 0;
+			pendingBytes = 0;
+			pendingRecords = 0;
+			requestSeq = 0;
+			warmSeq = 0;
+			currentId = undefined;
+			attempt = 0;
+			streamEvents = [];
+			streamMeta = undefined;
+			warmId = undefined;
+			warmAttempt = 0;
+			warmStreamEvents = [];
+			warmStreamMeta = undefined;
+			generation += 1;
+			ctx.ui.setStatus(STATUS_KEY, undefined);
 		}
 
 		function sessionRecord(ctx: ExtensionContext, reason: string, part = 0): LogRecord {
@@ -288,6 +334,105 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			ctx.ui.notify(`raw-log: stopped${logFile ? ` (${logFile})` : ''}`, 'info');
 		}
 
+		async function cleanLogs(ctx: ExtensionContext, force: boolean) {
+			const dir = logDir ?? join(ctx.cwd, CONFIG_DIR_NAME, 'logs', 'raw');
+			let files: { path: string; size: number }[];
+			try {
+				files = await listLogFiles(dir);
+			} catch (error) {
+				ctx.ui.notify(`raw-log: cannot read ${dir} — ${String(error)}`, 'error');
+				return;
+			}
+			if (files.length === 0) {
+				if (!enabled) {
+					try {
+						await writeChain;
+					} catch {
+						// The chain normally resolves; reset regardless.
+					}
+					resetLogState(ctx);
+				}
+				ctx.ui.notify(`raw-log: no logs to clean in ${dir}`, 'info');
+				return;
+			}
+			const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
+			if (!force) {
+				if (!ctx.hasUI) {
+					ctx.ui.notify(
+						'raw-log: run /rawlog clean force to delete logs without confirmation',
+						'warning'
+					);
+					return;
+				}
+				let confirmed = false;
+				try {
+					confirmed = await ctx.ui.confirm(
+						'Clean raw logs',
+						`Delete ${files.length} file(s) (${formatBytes(totalBytes)}) from ${dir}?` +
+							(enabled ? '\n\nLogging will be stopped first.' : '')
+					);
+				} catch (error) {
+					ctx.ui.notify(`raw-log: clean failed — ${String(error)}`, 'error');
+					return;
+				}
+				if (!confirmed) {
+					ctx.ui.notify('raw-log: clean cancelled', 'info');
+					return;
+				}
+			}
+
+			if (enabled) {
+				try {
+					await disable(ctx);
+				} catch (error) {
+					ctx.ui.notify(`raw-log: clean failed to stop logging — ${String(error)}`, 'error');
+					return;
+				}
+			}
+
+			try {
+				await writeChain;
+			} catch (error) {
+				ctx.ui.notify(`raw-log: clean failed — ${String(error)}`, 'error');
+				return;
+			}
+
+			try {
+				files = await listLogFiles(dir);
+			} catch (error) {
+				ctx.ui.notify(`raw-log: cannot read ${dir} — ${String(error)}`, 'error');
+				return;
+			}
+
+			let deleted = 0;
+			let deletedBytes = 0;
+			let failed = 0;
+			let firstError: unknown;
+			for (const file of files) {
+				try {
+					await unlink(file.path);
+					deleted += 1;
+					deletedBytes += file.size;
+				} catch (error) {
+					failed += 1;
+					firstError ??= error;
+				}
+			}
+
+			resetLogState(ctx);
+
+			if (failed > 0) {
+				ctx.ui.notify(
+					`raw-log: deleted ${deleted} file(s), ${failed} failed — ${String(firstError)}`,
+					'error'
+				);
+			} else if (deleted === 0) {
+				ctx.ui.notify(`raw-log: no logs to clean in ${dir}`, 'info');
+			} else {
+				ctx.ui.notify(`raw-log: deleted ${deleted} file(s) (${formatBytes(deletedBytes)})`, 'info');
+			}
+		}
+
 		pi.registerFlag('raw-log', {
 			description: 'Log raw model requests and responses to the project raw log directory',
 			type: 'boolean',
@@ -295,9 +440,9 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 		});
 
 		pi.registerCommand('rawlog', {
-			description: 'Log raw model requests/responses (toggle: /rawlog [on|off|status|path])',
+			description: 'Log raw model requests/responses (toggle, status, path, clean)',
 			handler: async (args, ctx) => {
-				const arg = args.trim().toLowerCase();
+				const arg = args.trim().toLowerCase().replace(/\s+/g, ' ');
 				if (arg === 'path') {
 					ctx.ui.notify(
 						logFile ?? 'raw-log is off — run /rawlog on first',
@@ -314,8 +459,12 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 					ctx.ui.notify(enabled ? `raw-log ON — ${logFile}` : 'raw-log OFF', 'info');
 					return;
 				}
+				if (arg === 'clean' || arg === 'clean force') {
+					await cleanLogs(ctx, arg === 'clean force');
+					return;
+				}
 				if (arg !== '' && arg !== 'on' && arg !== 'off') {
-					ctx.ui.notify('Usage: /rawlog [on|off|status|path]', 'warning');
+					ctx.ui.notify('Usage: /rawlog [on|off|status|path|clean [force]]', 'warning');
 					return;
 				}
 				const next = arg === '' ? !enabled : arg === 'on';

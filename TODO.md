@@ -31,8 +31,8 @@ Priorities are suggestions, not commitments.
 - [ ] Consider pre-serialization size checks for very large `payload` /
       `message` / `events` values to avoid allocating a huge JSON string before
       truncation.
-- [ ] Consider log retention/cleanup (delete old `-partN` files or old sessions
-      by age/count).
+- [ ] Consider automatic log retention/cleanup (by age/count); manual
+      `/rawlog clean` is implemented.
 - [ ] Consider a short debounce flush for cache-warming stream events so
       warm-only idle sessions do not hold events until the next turn or
       shutdown.
@@ -60,6 +60,7 @@ Priorities are suggestions, not commitments.
 
 ## Done
 
+- [x] `/rawlog clean [force]` for deleting existing logs
 - [x] Sensitive-header redaction and file/directory permissions
 - [x] Broken-state handling and error status
 - [x] Async write queue with ordering

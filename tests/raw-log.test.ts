@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import {
+	chmodSync,
+	mkdtempSync,
+	readFileSync,
+	readdirSync,
+	rmSync,
+	statSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -15,6 +23,7 @@ function setup(cwd: string) {
 	const flags = new Map<string, { value?: boolean; default?: boolean }>();
 	const notes: [string, string][] = [];
 	const statuses: [string, string | undefined][] = [];
+	let confirmResult = true;
 	const pi = {
 		registerFlag(name: string, options: { default?: boolean }) {
 			flags.set(name, { default: options.default });
@@ -36,8 +45,12 @@ function setup(cwd: string) {
 		model: { provider: 'anthropic', api: 'anthropic-messages', id: 'claude-test' },
 		thinkingLevel: 'high',
 		isIdle: () => false,
+		hasUI: true,
 		sessionManager: { getSessionId: () => 'abcdef12-3456-7890-abcd-ef1234567890' },
 		ui: {
+			async confirm() {
+				return confirmResult;
+			},
 			notify(message: string, type = 'info') {
 				notes.push([type, message]);
 			},
@@ -54,7 +67,10 @@ function setup(cwd: string) {
 		assert.ok(entry);
 		await entry.handler(args, ctx);
 	};
-	return { pi, ctx, flags, notes, statuses, emit, command };
+	const setConfirm = (value: boolean) => {
+		confirmResult = value;
+	};
+	return { pi, ctx, flags, notes, statuses, emit, command, setConfirm };
 }
 
 function readRecords(cwd: string): Record<string, any>[] {
@@ -189,6 +205,56 @@ test('tightens permissions on existing log files', async () => {
 		if (process.platform !== 'win32') {
 			assert.equal(statSync(file).mode & 0o777, 0o600);
 		}
+	} finally {
+		rmSync(cwd, { recursive: true, force: true });
+	}
+});
+
+test('cleans existing logs after confirmation', async () => {
+	const cwd = mkdtempSync(join(tmpdir(), 'raw-log-clean-'));
+	try {
+		const { pi, ctx, flags, notes, emit, command, setConfirm } = setup(cwd);
+		createRawLogExtension()(pi as unknown as ExtensionAPI);
+		flags.get('raw-log')!.value = true;
+
+		await emit('session_start', { type: 'session_start', reason: 'startup' });
+		await emit('before_provider_request', {
+			type: 'before_provider_request',
+			payload: {}
+		});
+
+		const dir = join(cwd, '.pi', 'logs', 'raw');
+		writeFileSync(join(dir, 'keep.txt'), 'keep');
+		const before = readdirSync(dir).sort();
+		assert.ok(before.some((file) => file.endsWith('.jsonl')));
+
+		setConfirm(false);
+		await command('clean');
+		assert.deepEqual(readdirSync(dir).sort(), before);
+		assert.ok(notes.some(([type, message]) => type === 'info' && message.includes('cancelled')));
+
+		ctx.hasUI = false;
+		await command('clean');
+		assert.deepEqual(readdirSync(dir).sort(), before);
+		assert.ok(
+			notes.some(([type, message]) => type === 'warning' && message.includes('clean force'))
+		);
+		ctx.hasUI = true;
+
+		setConfirm(true);
+		await command('clean');
+		assert.deepEqual(readdirSync(dir), ['keep.txt']);
+		await command('status');
+		assert.ok(notes.some(([type, message]) => type === 'info' && message === 'raw-log OFF'));
+
+		await command('on');
+		assert.ok(readdirSync(dir).some((file) => file.endsWith('.jsonl')));
+
+		await command('clean force');
+		assert.deepEqual(readdirSync(dir), ['keep.txt']);
+
+		await command('clean force');
+		assert.ok(notes.some(([type, message]) => type === 'info' && message.includes('no logs')));
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}

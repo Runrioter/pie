@@ -53,7 +53,13 @@ pi --raw-log          # start with logging enabled
 /rawlog               # toggle
 /rawlog on|off        # set explicitly
 /rawlog status|path   # inspect state / locate the file
+/rawlog clean [force] # delete existing logs (force skips confirmation)
 ```
+
+`/rawlog clean` deletes all `*.jsonl` files in the raw log directory after
+confirmation; `/rawlog clean force` skips confirmation. If logging is active it
+is stopped first. Non-JSONL files are left alone. This also removes logs created
+by older versions, including files with legacy permissions.
 
 `/rawlog` state is in-memory. `/reload`, `/new`, `/resume`, and `/fork` recreate
 the extension, so logging turns off unless `--raw-log` is set. Conversely,
