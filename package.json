@@ -14,7 +14,7 @@
 	},
 	"scripts": {
 		"check": "tsc --noEmit",
-		"test": "node --experimental-strip-types --test \"tests/**/*.test.ts\"",
+		"test": "node --experimental-strip-types --test tests/raw-log-helpers.test.ts tests/raw-log.test.ts",
 		"format": "prettier --write .",
 		"format:check": "prettier --check ."
 	},

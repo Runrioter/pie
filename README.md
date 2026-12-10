@@ -6,28 +6,33 @@ Personal [pi](https://pi.dev) extensions.
 
 ### raw-log
 
-Opt-in logger for raw model I/O. Writes one JSONL file per session runtime to
-`<project>/.pi/logs/raw/<timestamp>-<session>.jsonl`:
+Opt-in logger for raw model I/O. Writes JSONL files per session runtime to
+`<project>/.pi/logs/raw/<timestamp>-<session>[-partN].jsonl`:
 
-| record        | contents                                                          |
-| ------------- | ----------------------------------------------------------------- |
-| `session`     | session id, start reason, cwd, provider, model, thinking level    |
-| `request`     | the provider payload as seen by this extension                    |
-| `response`    | HTTP status + redacted headers, one per HTTP attempt              |
-| `stream`      | parsed provider stream events, batched, with provider/api/model   |
-| `message`     | the finalized assistant message (usage, stop reason, diagnostics) |
-| `session_end` | session id and shutdown reason                                    |
+| record        | contents                                                                      |
+| ------------- | ----------------------------------------------------------------------------- |
+| `session`     | session id, start/rotation reason, part, cwd, provider, model, thinking level |
+| `request`     | the provider payload as seen by this extension                                |
+| `response`    | HTTP status + redacted headers, one per HTTP attempt                          |
+| `stream`      | parsed provider stream events, batched, with provider/api/model               |
+| `message`     | the finalized assistant message (usage, stop reason, diagnostics)             |
+| `session_end` | session id and shutdown reason                                                |
 
 `request.id` (`req-0001`) correlates the records of one provider request. A
 turn can contain multiple requests (for example when tools are called).
+
+Cache-warming requests are detected while the agent is idle and the payload
+asks for a small max-token value (`1`, or `16` for OpenAI Responses). They are
+written with `kind: "cache_warm"` and ids like `warm-0001`, so they do not
+overwrite the normal request id. They do not produce a `message` record.
+Compaction and summarization requests are logged as normal requests.
 
 `request` is the payload at the point this extension runs; later
 `before_provider_request` handlers or the transport can still rewrite it.
 `response` is not emitted for WebSocket transports (for example Codex), so
 those requests may only have `request`/`stream`/`message` records. `message`
 is the assistant message as seen by this extension; later `message_end`
-handlers can replace it. Cache warming and compaction requests are logged too,
-but they do not produce a `message` record.
+handlers can replace it.
 
 ## Install
 
@@ -55,6 +60,20 @@ the extension, so logging turns off unless `--raw-log` is set. Conversely,
 `--raw-log` re-enables logging after those actions even if `/rawlog off` was
 used in the previous session.
 
+## Limits
+
+- Files rotate at 50 MiB. Rotated files use a `-partN` suffix and start with a
+  `session` record whose `reason` is `rotation`.
+- A single record over 10 MiB is replaced by a small record with
+  `truncated: true`, `originalBytes`, and a 512-byte `preview`.
+- The async write queue is capped at 64 MiB / 10,000 records; a write times out
+  after 30 seconds. On overflow or timeout, logging stops with `raw-log ERROR`.
+  A timed-out write is abandoned; the underlying OS write may still complete.
+- BigInt values are serialized as strings and circular references as
+  `[circular]`.
+- On POSIX, existing log files are chmod'ed to `0600` and the log directory to
+  `0700` when logging starts.
+
 ## Caveats
 
 - `stream` events are what pi parsed, not the original SSE/HTTP bytes.
@@ -64,8 +83,10 @@ used in the previous session.
   header name pattern.
 - `after_provider_response` is not emitted for WebSocket transports, so `response` records can be
   missing.
-- Cache-warming requests can overlap a real request; their records are attributed to the most
-  recent `request.id`.
+- Cache-warming requests are detected by the agent being idle and a small max-token value (`1`,
+  or `16` for OpenAI Responses). A background request with those values can be classified as
+  cache warming. If a warm request overlaps a real request, late warm events can still be
+  attributed to the real request.
 - Toggling `/rawlog off` then `on` in the same session appends another `session` record to the
   same file.
 - Writes are asynchronous; a hard crash can lose records still queued.
@@ -78,4 +99,7 @@ npm install
 npm run check
 npm test
 npm run format
+npm run format:check
 ```
+
+CI runs `check`, `test`, and `format:check` on Node 22 and 24.
