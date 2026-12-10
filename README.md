@@ -103,3 +103,5 @@ npm run format:check
 ```
 
 CI runs `check`, `test`, and `format:check` on Node 22 and 24.
+
+See [TODO.md](TODO.md) for remaining work and known limitations.
