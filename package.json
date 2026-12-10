@@ -1,0 +1,23 @@
+{
+	"name": "@runrioter/pie",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Personal pi extensions",
+	"type": "module",
+	"keywords": [
+		"pi-package"
+	],
+	"pi": {
+		"extensions": [
+			"./extensions/raw-log.ts"
+		]
+	},
+	"scripts": {
+		"check": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-coding-agent": "1.9.0",
+		"@types/node": "^24.19.5",
+		"typescript": "~6.0.3"
+	}
+}
