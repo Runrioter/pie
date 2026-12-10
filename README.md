@@ -68,6 +68,7 @@ used in the previous session.
   recent `request.id`.
 - Toggling `/rawlog off` then `on` in the same session appends another `session` record to the
   same file.
+- Writes are asynchronous; a hard crash can lose records still queued.
 - Payloads contain the full conversation — treat logs as sensitive.
 
 ## Development
@@ -75,4 +76,6 @@ used in the previous session.
 ```bash
 npm install
 npm run check
+npm test
+npm run format
 ```

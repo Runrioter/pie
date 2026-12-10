@@ -3,11 +3,12 @@
  *
  * Writes one JSONL file per session under `.pi/logs/raw/`:
  *
- *   {"type":"session", ...}   session metadata, written when logging starts
- *   {"type":"request", ...}   the exact payload handed to the provider
- *   {"type":"response", ...}  HTTP status + redacted headers, one per attempt
- *   {"type":"stream", ...}    parsed provider stream events, batched
- *   {"type":"message", ...}   the finalized assistant message
+ *   {"type":"session", ...}     session metadata, written when logging starts
+ *   {"type":"request", ...}     the exact payload handed to the provider
+ *   {"type":"response", ...}    HTTP status + redacted headers, one per attempt
+ *   {"type":"stream", ...}      parsed provider stream events, batched
+ *   {"type":"message", ...}     the finalized assistant message
+ *   {"type":"session_end", ...} session shutdown reason
  *
  * Usage:
  *   pi --raw-log          start with logging enabled
@@ -21,20 +22,19 @@
  *   new part of the conversation in `request.payload`.
  * - Request headers are never logged (they carry credentials); response headers are
  *   redacted. Payloads contain the full conversation — keep `.pi/logs/` out of git.
+ * - Writes are asynchronous; a hard crash can lose records still queued.
  */
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
 	CONFIG_DIR_NAME,
 	type ExtensionAPI,
 	type ExtensionContext
 } from '@earendil-works/pi-coding-agent';
+import { clone, formatLogFileName, redactHeaders } from './lib/raw-log-helpers.ts';
 
 const STATUS_KEY = 'raw-log';
 const FLUSH_EVERY = 500;
-const REDACTED = '[redacted]';
-const SENSITIVE_HEADER_RE =
-	/(^|[-_])(authorization|cookie|api[-_]?key|token|secret|password|credential)([-_]|$)/i;
 
 type LogRecord = Record<string, unknown>;
 
@@ -49,30 +49,43 @@ export default function (pi: ExtensionAPI) {
 	let attempt = 0;
 	let streamEvents: unknown[] = [];
 	let streamMeta: { provider: string; api: string; model: string } | undefined;
+	let writeChain: Promise<void> = Promise.resolve();
+	let generation = 0;
+
+	function markBroken(ctx: ExtensionContext, error: unknown) {
+		if (broken) return;
+		broken = true;
+		enabled = false;
+		ctx.ui.setStatus(STATUS_KEY, 'raw-log ERROR');
+		ctx.ui.notify(`raw-log: write failed — ${String(error)}`, 'error');
+	}
 
 	function write(ctx: ExtensionContext, record: LogRecord) {
 		if (!enabled || !logFile || broken) return;
+		let line: string;
 		try {
-			appendFileSync(logFile, `${JSON.stringify(record)}\n`, {
-				encoding: 'utf8',
-				mode: 0o600
-			});
+			line = `${JSON.stringify(record)}\n`;
 		} catch (error) {
-			broken = true;
-			enabled = false;
-			ctx.ui.setStatus(STATUS_KEY, 'raw-log ERROR');
-			ctx.ui.notify(`raw-log: write failed — ${String(error)}`, 'error');
+			markBroken(ctx, error);
+			return;
 		}
+		const file = logFile;
+		const gen = generation;
+		writeChain = writeChain
+			.then(async () => {
+				if (broken || gen !== generation) return;
+				await appendFile(file, line, { encoding: 'utf8', mode: 0o600 });
+			})
+			.catch((error) => {
+				if (gen === generation) markBroken(ctx, error);
+			});
 	}
 
-	function ensureLogFile(ctx: ExtensionContext): boolean {
+	async function ensureLogFile(ctx: ExtensionContext): Promise<boolean> {
 		logDir ??= join(ctx.cwd, CONFIG_DIR_NAME, 'logs', 'raw');
 		try {
-			mkdirSync(logDir, { recursive: true, mode: 0o700 });
-			if (!logFile) {
-				const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-				logFile = join(logDir, `${stamp}-${sessionId.slice(0, 8)}.jsonl`);
-			}
+			await mkdir(logDir, { recursive: true, mode: 0o700 });
+			if (!logFile) logFile = join(logDir, formatLogFileName(sessionId));
 			return true;
 		} catch (error) {
 			ctx.ui.notify(`raw-log: cannot create ${logDir} — ${String(error)}`, 'error');
@@ -96,29 +109,9 @@ export default function (pi: ExtensionAPI) {
 		});
 	}
 
-	function clone(value: unknown): unknown {
-		try {
-			return structuredClone(value);
-		} catch {
-			try {
-				return JSON.parse(JSON.stringify(value));
-			} catch {
-				return String(value);
-			}
-		}
-	}
-
-	function redactHeaders(headers: Record<string, string>): Record<string, string> {
-		const out: Record<string, string> = {};
-		for (const [key, value] of Object.entries(headers)) {
-			out[key] = SENSITIVE_HEADER_RE.test(key) ? REDACTED : value;
-		}
-		return out;
-	}
-
-	function enable(ctx: ExtensionContext, reason?: string) {
+	async function enable(ctx: ExtensionContext, reason?: string) {
 		broken = false;
-		if (!ensureLogFile(ctx)) {
+		if (!(await ensureLogFile(ctx))) {
 			enabled = false;
 			ctx.ui.setStatus(STATUS_KEY, undefined);
 			return;
@@ -135,18 +128,21 @@ export default function (pi: ExtensionAPI) {
 			model: ctx.model?.id,
 			thinkingLevel: ctx.thinkingLevel
 		});
+		await writeChain;
 		if (!enabled) return;
 		ctx.ui.setStatus(STATUS_KEY, 'raw-log ON');
 		ctx.ui.notify(`raw-log: writing to ${logFile}`, 'info');
 	}
 
-	function disable(ctx: ExtensionContext) {
+	async function disable(ctx: ExtensionContext) {
 		flushStream(ctx);
 		enabled = false;
-		broken = false;
 		currentId = undefined;
 		streamEvents = [];
 		streamMeta = undefined;
+		await writeChain;
+		broken = false;
+		generation += 1;
 		ctx.ui.setStatus(STATUS_KEY, undefined);
 		ctx.ui.notify(`raw-log: stopped${logFile ? ` (${logFile})` : ''}`, 'info');
 	}
@@ -170,6 +166,7 @@ export default function (pi: ExtensionAPI) {
 				return;
 			}
 			if (arg === 'status') {
+				await writeChain;
 				if (broken) {
 					ctx.ui.notify(`raw-log ERROR — ${logFile ?? 'no file'}`, 'error');
 					return;
@@ -186,12 +183,14 @@ export default function (pi: ExtensionAPI) {
 				ctx.ui.notify(`raw-log already ${enabled ? 'on' : 'off'}`, 'info');
 				return;
 			}
-			if (next) enable(ctx, 'manual');
-			else disable(ctx);
+			if (next) await enable(ctx, 'manual');
+			else await disable(ctx);
 		}
 	});
 
-	pi.on('session_start', (event, ctx) => {
+	pi.on('session_start', async (event, ctx) => {
+		await writeChain;
+		generation += 1;
 		sessionId = ctx.sessionManager.getSessionId();
 		logFile = undefined;
 		logDir = undefined;
@@ -201,7 +200,8 @@ export default function (pi: ExtensionAPI) {
 		streamEvents = [];
 		streamMeta = undefined;
 		broken = false;
-		if (enabled || pi.getFlag('raw-log') === true) enable(ctx, event.reason);
+		if (enabled || pi.getFlag('raw-log') === true) await enable(ctx, event.reason);
+		else ctx.ui.setStatus(STATUS_KEY, undefined);
 	});
 
 	pi.on('before_provider_request', (event, ctx) => {
@@ -262,14 +262,18 @@ export default function (pi: ExtensionAPI) {
 		if (enabled) flushStream(ctx);
 	});
 
-	pi.on('session_shutdown', (event, ctx) => {
-		if (!enabled) return;
-		flushStream(ctx);
-		write(ctx, {
-			type: 'session_end',
-			ts: new Date().toISOString(),
-			sessionId,
-			reason: event.reason
-		});
+	pi.on('session_shutdown', async (event, ctx) => {
+		if (enabled) {
+			flushStream(ctx);
+			write(ctx, {
+				type: 'session_end',
+				ts: new Date().toISOString(),
+				sessionId,
+				reason: event.reason
+			});
+			enabled = false;
+		}
+		await writeChain;
+		generation += 1;
 	});
 }
