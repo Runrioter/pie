@@ -1,6 +1,7 @@
 # TODO
 
-Open work for `pie` / `raw-log`. See [README](README.md) for current behavior.
+Open work for `pie` / `raw-log`. See [README](README.md) for user-facing
+behavior and [AGENTS.md](AGENTS.md) for development notes.
 Priorities are suggestions, not commitments.
 
 ## Correctness / Pi API limits
@@ -80,3 +81,4 @@ Priorities are suggestions, not commitments.
 - [x] CI on Node 22 and 24
 - [x] Dependabot for npm dependencies and GitHub Actions
 - [x] `make release` target for version bump, tag, and push
+- [x] Split user-facing README from coding-agent instructions in AGENTS.md

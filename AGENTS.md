@@ -1,0 +1,175 @@
+# AGENTS.md
+
+Instructions for coding agents working on `@megorich/pie`.
+
+## Project overview
+
+`@megorich/pie` is a Pi package containing `raw-log`, an opt-in logger for raw
+model I/O. Pi loads `extensions/raw-log.ts` through the `pi.extensions` manifest
+in `package.json`.
+
+The package is published to npm. Releases are published from GitHub Actions
+using npm Trusted Publishing.
+
+## Repository layout
+
+```text
+extensions/raw-log.ts             Pi extension factory and runtime state
+extensions/lib/raw-log-helpers.ts Pure helpers (redaction, serialization, etc.)
+tests/raw-log-helpers.test.ts     Helper unit tests
+tests/raw-log.test.ts             Fake pi/ctx integration tests
+.github/workflows/ci.yml          CI on Node 22 and 24
+.github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
+.github/dependabot.yml            npm and GitHub Actions updates
+Makefile                          `make release`
+README.md                         User-facing documentation only
+TODO.md                           Known gaps and remaining work
+CHANGELOG.md                      Release notes
+LICENSE                           MIT
+```
+
+## Commands
+
+```bash
+npm install
+npm run check          # tsc --noEmit
+npm test               # node --experimental-strip-types --test ...
+npm run format         # prettier --write .
+npm run format:check   # prettier --check .
+make release           # patch release
+make release PART=minor
+make release PART=major
+```
+
+Useful smoke tests:
+
+```bash
+pi -e ./extensions/raw-log.ts --help   # should show --raw-log
+npm pack --dry-run                     # inspect published tarball
+npm publish --dry-run                  # optional; do not publish locally
+```
+
+Do not run `npm publish` locally. Publish by pushing a `v*` tag; GitHub Actions
+does the rest.
+
+## Architecture
+
+- `createRawLogExtension(options)` returns the Pi factory. The default export
+  uses the defaults.
+- Options: `maxFileBytes`, `maxRecordBytes`, `maxPendingBytes`,
+  `maxPendingRecords`, `writeTimeoutMs`.
+- Runtime state includes `enabled`, `broken`, `logFile`, `logDir`, `sessionId`,
+  request/warm sequence counters, stream buffers, `writeChain`, `generation`,
+  `logBytes`, `part`, and pending-write counters.
+- Records: `session`, `request`, `response`, `stream`, `message`, `session_end`.
+- Normal requests use `req-0001`; cache-warming requests use `warm-0001` and
+  `kind: "cache_warm"`.
+- Cache warming is detected with `ctx.isIdle()` plus a max-token value of `1`
+  or `16` (OpenAI Responses/Codex clamp one token to 16).
+- Writes are asynchronous and serialized through `writeChain`. `generation`
+  prevents stale writes from a previous session from affecting the current one.
+- `pendingBytes` / `pendingRecords` cap the queue. `withTimeout` bounds each
+  write. Failures call `markBroken`, which stops logging and sets
+  `raw-log ERROR`.
+- Rotation uses `shouldRotate` and `formatLogFileName(..., part)`. Rotated files
+  start with a `session` record whose `reason` is `rotation`.
+- Oversized records are replaced with a small record containing `truncated`,
+  `originalBytes`, and a `preview`.
+- `safeStringify` handles BigInt and circular references.
+- `redactHeaders` redacts sensitive response headers by name pattern. Request
+  headers are never logged.
+- On POSIX, the log directory is `0700` and files are `0600`; existing files and
+  directories are chmod'ed on enable.
+- `/rawlog clean [force]` stops logging, deletes `*.jsonl` files, and resets
+  runtime state via `resetLogState`.
+
+## Invariants and gotchas
+
+- Keep JSONL valid: one JSON object per line, never partial lines.
+- Do not block the provider stream with synchronous filesystem calls. Use the
+  async write queue.
+- Do not log request headers. Response headers must go through `redactHeaders`.
+- Do not put host-provided packages in `dependencies`. Keep
+  `@earendil-works/pi-coding-agent` in `peerDependencies` with `"*"` and in
+  `devDependencies` for local types/tests.
+- Keep the `files` whitelist in `package.json` correct. It must include
+  `extensions`, `README.md`, `LICENSE`, and `CHANGELOG.md`. Tests, CI, TODO, and
+  AGENTS are repo-only.
+- Keep `package.json` version and the git tag in sync. The publish workflow
+  verifies this.
+- Never move or reuse a published tag. Bump the version instead.
+- `.pi/` logs are ignored and sensitive. Do not commit them.
+- Cache-warming overlap is still heuristic: late warm events can be attributed
+  to a real request. See TODO.md.
+- `after_provider_response` is not emitted for WebSocket transports, so
+  `response` records can be missing.
+- `request.payload` and `message` are the values at this extension's handler
+  position, not necessarily the final wire payload.
+- `/rawlog` state is in-memory. `/reload`, `/new`, `/resume`, and `/fork` reset
+  it. `--raw-log` re-enables logging after those actions.
+
+## Testing
+
+- Add tests for every behavior change.
+- Put pure logic in `extensions/lib/raw-log-helpers.ts` and add unit tests in
+  `tests/raw-log-helpers.test.ts`.
+- Integration tests use a fake `pi`/`ctx` in `tests/raw-log.test.ts`.
+  `ctx.isIdle`, `ctx.hasUI`, and `ui.confirm` are mutable for test scenarios.
+- Use temporary directories and clean them up in `finally`.
+- Run `npm run format` before committing. CI runs `check`, `test`, and
+  `format:check` on Node 22 and 24.
+- The test script uses `--experimental-strip-types`. If changing runtime code,
+  verify Node 22.19 compatibility when possible:
+  `npx -y node@22.19.0 --experimental-strip-types --test tests/raw-log-helpers.test.ts tests/raw-log.test.ts`.
+
+## Release
+
+1. Update `CHANGELOG.md`.
+2. Run `make release` for a patch release, or `make release PART=minor` /
+   `make release PART=major`.
+3. `make release` checks for a clean tree, the `main` branch, and that local
+   `main` is not behind `origin/main`. It then runs `check`/`test`/`format:check`,
+   runs `npm version`, and pushes the commit and annotated tag.
+4. GitHub Actions `publish.yml` runs on the `v*` tag, verifies the tag matches
+   `package.json`, skips versions already on npm, and publishes through npm
+   Trusted Publishing.
+
+Trusted Publisher configuration on npmjs.com:
+
+- Organization or user: `Runrioter`
+- Repository: `pie`
+- Workflow filename: `publish.yml`
+- Allowed actions: enable `npm publish`
+
+The first successful publish must happen within 2 days of creating the trusted
+publisher configuration. Since `0.1.0` was published manually, the first
+automated release must be a new version such as `0.1.1`.
+
+Never publish locally. If an emergency manual publish is unavoidable, ensure the
+tag and `package.json` version match, and note that provenance is not generated
+for a local publish.
+
+## CI and dependencies
+
+- CI runs on Node 22 and 24.
+- The publish workflow uses Node 24 and npm 11 for Trusted Publishing.
+- Dependabot checks npm dependencies and GitHub Actions weekly. Minor/patch npm
+  updates are grouped.
+- `npm audit` currently reports low-severity dev-only advisories from Pi's
+  `minimatch` dependency. Do not run `npm audit fix --force`; it downgrades Pi to
+  1.7.0.
+
+## Documentation
+
+- `README.md` is user-facing only: install, usage, record format, limits,
+  caveats, and security.
+- Put development, release, CI, and architecture details in this file.
+- Put remaining work and known limitations in `TODO.md`.
+- Keep README, AGENTS.md, and TODO.md in sync when behavior changes.
+
+## Security
+
+- Logs contain the full conversation. Treat them as sensitive.
+- Never commit `.pi/logs`.
+- Do not add silent payload redaction. `raw-log` is intentionally raw; any
+  redaction must be opt-in and documented.
