@@ -79,3 +79,4 @@ Priorities are suggestions, not commitments.
 - [x] Prettier, `engines`, `peerDependencies`
 - [x] CI on Node 22 and 24
 - [x] Dependabot for npm dependencies and GitHub Actions
+- [x] `make release` target for version bump, tag, and push

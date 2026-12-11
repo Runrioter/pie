@@ -106,12 +106,15 @@ workflow is [`.github/workflows/publish.yml`](.github/workflows/publish.yml) and
 runs on `v*` tags.
 
 1. Update `CHANGELOG.md`.
-2. Bump the version and create a tag:
+2. Run:
 
    ```bash
-   npm version patch
-   git push --follow-tags
+   make release
    ```
+
+   This checks that the working tree is clean and you are on `main`, runs
+   `check` / `test` / `format:check`, bumps the patch version, creates a tag, and
+   pushes the commit and tag. Use `make release PART=minor` for a minor release.
 
 3. GitHub Actions verifies the tag matches `package.json`, runs checks, and
    publishes with provenance.
