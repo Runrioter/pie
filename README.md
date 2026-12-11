@@ -99,6 +99,34 @@ used in the previous session.
 - Writes are asynchronous; a hard crash can lose records still queued.
 - Payloads contain the full conversation — treat logs as sensitive.
 
+## Release
+
+Releases are published from GitHub Actions using npm Trusted Publishing. The
+workflow is [`.github/workflows/publish.yml`](.github/workflows/publish.yml) and
+runs on `v*` tags.
+
+1. Update `CHANGELOG.md`.
+2. Bump the version and create a tag:
+
+   ```bash
+   npm version patch
+   git push --follow-tags
+   ```
+
+3. GitHub Actions verifies the tag matches `package.json`, runs checks, and
+   publishes with provenance.
+
+Before the first automated release, configure the package's Trusted Publisher on
+npmjs.com:
+
+- Organization or user: `Runrioter`
+- Repository: `pie`
+- Workflow filename: `publish.yml`
+- Allowed actions: enable `npm publish`
+
+The workflow skips versions that are already on npm. Since `0.1.0` was published
+manually, the first workflow validation must be a new version such as `0.1.1`.
+
 ## Development
 
 ```bash
@@ -109,8 +137,9 @@ npm run format
 npm run format:check
 ```
 
-CI runs `check`, `test`, and `format:check` on Node 22 and 24. Dependabot
-checks npm dependencies and GitHub Actions weekly via
+CI runs `check`, `test`, and `format:check` on Node 22 and 24. The publish
+workflow runs on `v*` tags and uses npm Trusted Publishing. Dependabot checks
+npm dependencies and GitHub Actions weekly via
 [`.github/dependabot.yml`](.github/dependabot.yml).
 
 See [TODO.md](TODO.md) for remaining work and known limitations.

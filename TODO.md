@@ -50,8 +50,12 @@ Priorities are suggestions, not commitments.
       or `c8`).
 - [x] Prepare npm package metadata: remove `private`, add
       license/repository/author/files/CHANGELOG/publishConfig.
-- [ ] Run `npm publish` for the first release (requires npm login and
-      `@megorich` scope ownership).
+- [x] Publish `0.1.0` manually.
+- [x] Add a GitHub Actions publish workflow using npm Trusted Publishing.
+- [ ] Configure the npm Trusted Publisher for `Runrioter/pie` and
+      `.github/workflows/publish.yml`, allowing `npm publish`.
+- [ ] Publish the first automated release (for example `0.1.1`) to validate the
+      trusted publisher configuration.
 - [ ] Optionally add `pi.image` / `pi.video` gallery previews.
 - [ ] Revisit the low-severity `npm audit` advisory in Pi's `minimatch`
       dependency. Current action is none because `npm audit fix --force` would
