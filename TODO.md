@@ -48,8 +48,11 @@ Priorities are suggestions, not commitments.
       replacement.
 - [ ] Add coverage reporting and a threshold (`node --experimental-test-coverage`
       or `c8`).
-- [ ] Decide whether to publish: remove `private`, add `license`, `repository`,
-      `author`, `CHANGELOG.md`, `files`, and optionally `pi.image`.
+- [x] Prepare npm package metadata: remove `private`, add
+      license/repository/author/files/CHANGELOG/publishConfig.
+- [ ] Run `npm publish` for the first release (requires npm login and
+      `@megorich` scope ownership).
+- [ ] Optionally add `pi.image` / `pi.video` gallery previews.
 - [ ] Revisit the low-severity `npm audit` advisory in Pi's `minimatch`
       dependency. Current action is none because `npm audit fix --force` would
       downgrade Pi to 1.7.0.

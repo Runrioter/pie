@@ -1,12 +1,34 @@
 {
 	"name": "@megorich/pie",
 	"version": "0.1.0",
-	"private": true,
-	"description": "Personal pi extensions",
+	"description": "Pi extensions by megorich, including raw-log.",
+	"license": "MIT",
+	"author": "Runrioter <runrioter@gmail.com>",
 	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Runrioter/pie.git"
+	},
+	"homepage": "https://github.com/Runrioter/pie#readme",
+	"bugs": {
+		"url": "https://github.com/Runrioter/pie/issues"
+	},
 	"keywords": [
-		"pi-package"
+		"pi-package",
+		"pi",
+		"pi-extension",
+		"raw-log",
+		"logging"
 	],
+	"files": [
+		"extensions",
+		"README.md",
+		"LICENSE",
+		"CHANGELOG.md"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
 	"pi": {
 		"extensions": [
 			"./extensions/raw-log.ts"
@@ -16,7 +38,8 @@
 		"check": "tsc --noEmit",
 		"test": "node --experimental-strip-types --test tests/raw-log-helpers.test.ts tests/raw-log.test.ts",
 		"format": "prettier --write .",
-		"format:check": "prettier --check ."
+		"format:check": "prettier --check .",
+		"prepublishOnly": "npm run check && npm test && npm run format:check"
 	},
 	"devDependencies": {
 		"@earendil-works/pi-coding-agent": "1.9.0",

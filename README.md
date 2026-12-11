@@ -37,6 +37,7 @@ handlers can replace it.
 ## Install
 
 ```bash
+pi install npm:@megorich/pie      # from npm
 pi install --local /path/to/pie   # project only (.pi/settings.json)
 pi install /path/to/pie           # global (~/.pi/agent/settings.json)
 pi -e /path/to/pie                # one run, no settings change
