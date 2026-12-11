@@ -108,6 +108,8 @@ npm run format
 npm run format:check
 ```
 
-CI runs `check`, `test`, and `format:check` on Node 22 and 24.
+CI runs `check`, `test`, and `format:check` on Node 22 and 24. Dependabot
+checks npm dependencies and GitHub Actions weekly via
+[`.github/dependabot.yml`](.github/dependabot.yml).
 
 See [TODO.md](TODO.md) for remaining work and known limitations.

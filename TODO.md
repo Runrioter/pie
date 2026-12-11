@@ -71,3 +71,4 @@ Priorities are suggestions, not commitments.
 - [x] Unit and integration tests
 - [x] Prettier, `engines`, `peerDependencies`
 - [x] CI on Node 22 and 24
+- [x] Dependabot for npm dependencies and GitHub Actions
