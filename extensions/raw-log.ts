@@ -86,7 +86,7 @@ function buildPieCommand(handlers?: PieHandlers): Command {
 		.description('Pi extensions')
 		.exitOverride()
 		.showHelpAfterError(false)
-		.addHelpCommand(false)
+		.helpCommand(false)
 		.helpOption(false)
 		.allowExcessArguments(false)
 		.configureOutput({ writeOut: () => {}, writeErr: () => {} });
