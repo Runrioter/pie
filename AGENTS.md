@@ -141,9 +141,22 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
   `format:check` on Node 22, 24, and 26.
-- The test script uses `--experimental-strip-types`. If changing runtime code,
-  verify Node 22.19 compatibility when possible:
-  `npx -y node@22.19.0 --experimental-strip-types --test tests/raw-log-helpers.test.ts tests/raw-log.test.ts`.
+- The test script uses `--experimental-strip-types`. Run local tests with the
+  already-installed Node version; the CI matrix covers the other versions.
+- Do not download extra Node versions (`npx node@X`, `nvm install`,
+  `mise install`, Docker images, etc.) just to validate a CI matrix change.
+
+## CI verification policy
+
+- For workflow-only changes (Node matrix, action versions, permissions), edit
+  the workflow and push. Let GitHub Actions verify the matrix.
+- Do not install or download extra Node versions locally just to test a CI
+  matrix change. It wastes disk space and time.
+- Run local checks with the already-installed Node: `npm run check`,
+  `npm test`, `npm run format:check`.
+- If CI fails, fix forward with a follow-up commit and push.
+- Only install another Node version when the user explicitly asks, or when a CI
+  failure cannot be diagnosed from logs.
 
 ## Release
 
@@ -175,6 +188,8 @@ for a local publish.
 ## CI and dependencies
 
 - CI runs on Node 22, 24, and 26.
+- CI is the source of truth for matrix Node versions. Do not install extra Node
+  versions locally just to validate workflow changes; push and let CI verify.
 - The publish workflow uses Node 24 and npm 11 for Trusted Publishing.
 - Dependabot checks npm dependencies and GitHub Actions weekly. Minor/patch npm
   updates are grouped.
