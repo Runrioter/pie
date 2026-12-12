@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+- Breaking: replace the `/rawlog` command with `/pie rawlog ...`.
+- Add Commander-based parsing and argument autocomplete.
+
+## [0.1.1] - 2026-12-11
+
+- Add the GitHub Actions Trusted Publishing workflow.
+- Add the `make release` target.
+- Split user-facing README from coding-agent instructions in AGENTS.md.
+
 ## [0.1.0] - 2026-12-11
 
 - Initial release.

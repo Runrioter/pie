@@ -11,10 +11,12 @@
  *   {"type":"session_end", ...} session shutdown reason
  *
  * Usage:
- *   pi --raw-log          start with logging enabled
- *   /rawlog               toggle
- *   /rawlog on|off        set explicitly
- *   /rawlog status|path   inspect state / locate the file
+ *   pi --raw-log              start with logging enabled
+ *   /pie rawlog               show status
+ *   /pie rawlog on|off        set explicitly
+ *   /pie rawlog status|path   inspect state / locate the file
+ *   /pie rawlog clean         delete existing logs
+ *   /pie rawlog clean --force delete without confirmation
  *
  * Caveats:
  * - `stream` events are what Pi parsed, not the original SSE/HTTP bytes.
@@ -26,6 +28,7 @@
  */
 import { appendFile, chmod, mkdir, readdir, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { Command, CommanderError } from 'commander';
 import {
 	CONFIG_DIR_NAME,
 	type ExtensionAPI,
@@ -62,6 +65,175 @@ export interface RawLogOptions {
 }
 
 type LogRecord = Record<string, unknown>;
+
+type CompletionItem = {
+	value: string;
+	label: string;
+	description?: string;
+};
+
+interface PieHandlers {
+	on(): Promise<void> | void;
+	off(): Promise<void> | void;
+	status(): Promise<void> | void;
+	path(): Promise<void> | void;
+	clean(force: boolean): Promise<void> | void;
+	help(text: string): void;
+}
+
+function buildPieCommand(handlers?: PieHandlers): Command {
+	const program = new Command('pie')
+		.description('Pi extensions')
+		.exitOverride()
+		.showHelpAfterError(false)
+		.addHelpCommand(false)
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.configureOutput({ writeOut: () => {}, writeErr: () => {} });
+
+	program.action(() => {
+		handlers?.help(program.helpInformation());
+	});
+
+	const rawlog = program
+		.command('rawlog')
+		.description('Raw model I/O logging')
+		.helpOption(false)
+		.allowExcessArguments(false);
+
+	rawlog.action(async () => {
+		await handlers?.status();
+	});
+
+	rawlog
+		.command('on')
+		.description('Enable raw logging')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(async () => {
+			await handlers?.on();
+		});
+
+	rawlog
+		.command('off')
+		.description('Disable raw logging')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(async () => {
+			await handlers?.off();
+		});
+
+	rawlog
+		.command('status')
+		.description('Show raw logging status')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(async () => {
+			await handlers?.status();
+		});
+
+	rawlog
+		.command('path')
+		.description('Show the current log file path')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(() => {
+			handlers?.path();
+		});
+
+	rawlog
+		.command('clean')
+		.description('Delete existing raw logs')
+		.option('-f, --force', 'Skip confirmation')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(async (options: { force?: boolean }) => {
+			await handlers?.clean(Boolean(options.force));
+		});
+
+	rawlog
+		.command('help')
+		.description('Show rawlog help')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(() => {
+			handlers?.help(rawlog.helpInformation());
+		});
+
+	program
+		.command('help')
+		.description('Show pie help')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(() => {
+			handlers?.help(program.helpInformation());
+		});
+
+	return program;
+}
+
+const completionProgram = buildPieCommand();
+
+function getPieCompletions(prefix: string): CompletionItem[] | null {
+	const trimmed = prefix.trim();
+	const endsWithSpace = /\s$/.test(prefix);
+	const tokens = trimmed ? trimmed.split(/\s+/) : [];
+	const partial = endsWithSpace ? '' : (tokens.pop() ?? '');
+	let command = completionProgram;
+
+	for (const token of tokens) {
+		const next = command.commands.find(
+			(child) => child.name() === token || child.aliases().includes(token)
+		);
+		if (!next) return null;
+		command = next;
+	}
+
+	const items: CompletionItem[] = [];
+	const usedOptions = new Set(tokens.filter((token) => token.startsWith('-')));
+	const path = tokens.join(' ');
+	const fullValue = (leaf: string) => (path ? `${path} ${leaf}` : leaf);
+
+	if (partial.startsWith('-')) {
+		for (const option of command.options) {
+			const value =
+				partial === '' || partial.startsWith('--') ? option.long : (option.short ?? option.long);
+			if (!value || !value.startsWith(partial)) continue;
+			if (option.long && usedOptions.has(option.long)) continue;
+			if (option.short && usedOptions.has(option.short)) continue;
+			items.push({
+				value: fullValue(value),
+				label: value,
+				description: option.description || undefined
+			});
+		}
+	} else {
+		for (const child of command.commands) {
+			const name = child.name();
+			if (!name.startsWith(partial)) continue;
+			items.push({
+				value: fullValue(name),
+				label: name,
+				description: child.description() || undefined
+			});
+		}
+		if (partial === '') {
+			for (const option of command.options) {
+				const value = option.long ?? option.short;
+				if (!value) continue;
+				if (option.long && usedOptions.has(option.long)) continue;
+				if (option.short && usedOptions.has(option.short)) continue;
+				items.push({
+					value: fullValue(value),
+					label: value,
+					description: option.description || undefined
+				});
+			}
+		}
+	}
+
+	return items.length > 0 ? items : null;
+}
 
 async function listLogFiles(dir: string): Promise<{ path: string; size: number }[]> {
 	let entries;
@@ -359,7 +531,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			if (!force) {
 				if (!ctx.hasUI) {
 					ctx.ui.notify(
-						'raw-log: run /rawlog clean force to delete logs without confirmation',
+						'raw-log: run /pie rawlog clean --force to delete logs without confirmation',
 						'warning'
 					);
 					return;
@@ -433,47 +605,71 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			}
 		}
 
+		async function showStatus(ctx: ExtensionContext) {
+			await writeChain;
+			if (broken) {
+				ctx.ui.notify(`raw-log ERROR — ${logFile ?? 'no file'}`, 'error');
+				return;
+			}
+			ctx.ui.notify(enabled ? `raw-log ON — ${logFile}` : 'raw-log OFF', 'info');
+		}
+
+		function showPath(ctx: ExtensionContext) {
+			ctx.ui.notify(
+				logFile ?? 'raw-log is off — run /pie rawlog on first',
+				logFile ? 'info' : 'warning'
+			);
+		}
+
+		async function setLogging(ctx: ExtensionContext, next: boolean) {
+			if (next === enabled && !(!next && broken)) {
+				ctx.ui.notify(`raw-log already ${enabled ? 'on' : 'off'}`, 'info');
+				return;
+			}
+			if (next) await enable(ctx, 'manual');
+			else await disable(ctx);
+		}
+
+		async function handlePieCommand(ctx: ExtensionContext, args: string) {
+			const argv = args.trim() ? args.trim().split(/\s+/) : [];
+			const program = buildPieCommand({
+				on: () => setLogging(ctx, true),
+				off: () => setLogging(ctx, false),
+				status: () => showStatus(ctx),
+				path: () => showPath(ctx),
+				clean: (force) => cleanLogs(ctx, force),
+				help: (text) => ctx.ui.notify(text.trimEnd(), 'info')
+			});
+			try {
+				await program.parseAsync(argv, { from: 'user' });
+			} catch (error) {
+				if (error instanceof CommanderError) {
+					let message = error.message.replace(/^error:\s*/, '');
+					if (error.code === 'commander.excessArguments') {
+						if (argv.length === 1) {
+							message = `unknown pie subcommand: ${argv[0]}`;
+						} else if (argv.length === 2 && argv[0] === 'rawlog') {
+							message = `unknown rawlog subcommand: ${argv[1]}`;
+						}
+					}
+					ctx.ui.notify(`${message}\nRun /pie help for usage.`, 'error');
+				} else {
+					ctx.ui.notify(`pie: ${String(error)}`, 'error');
+				}
+			}
+		}
+
 		pi.registerFlag('raw-log', {
 			description: 'Log raw model requests and responses to the project raw log directory',
 			type: 'boolean',
 			default: false
 		});
 
-		pi.registerCommand('rawlog', {
-			description: 'Log raw model requests/responses (toggle, status, path, clean)',
+		pi.registerCommand('pie', {
+			description: 'Pi extensions: raw-log logging (on/off/status/path/clean)',
+			getArgumentCompletions: getPieCompletions,
 			handler: async (args, ctx) => {
-				const arg = args.trim().toLowerCase().replace(/\s+/g, ' ');
-				if (arg === 'path') {
-					ctx.ui.notify(
-						logFile ?? 'raw-log is off — run /rawlog on first',
-						logFile ? 'info' : 'warning'
-					);
-					return;
-				}
-				if (arg === 'status') {
-					await writeChain;
-					if (broken) {
-						ctx.ui.notify(`raw-log ERROR — ${logFile ?? 'no file'}`, 'error');
-						return;
-					}
-					ctx.ui.notify(enabled ? `raw-log ON — ${logFile}` : 'raw-log OFF', 'info');
-					return;
-				}
-				if (arg === 'clean' || arg === 'clean force') {
-					await cleanLogs(ctx, arg === 'clean force');
-					return;
-				}
-				if (arg !== '' && arg !== 'on' && arg !== 'off') {
-					ctx.ui.notify('Usage: /rawlog [on|off|status|path|clean [force]]', 'warning');
-					return;
-				}
-				const next = arg === '' ? !enabled : arg === 'on';
-				if (next === enabled && !(arg === 'off' && broken)) {
-					ctx.ui.notify(`raw-log already ${enabled ? 'on' : 'off'}`, 'info');
-					return;
-				}
-				if (next) await enable(ctx, 'manual');
-				else await disable(ctx);
+				await handlePieCommand(ctx, args);
 			}
 		});
 

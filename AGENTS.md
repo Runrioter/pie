@@ -52,6 +52,21 @@ npm publish --dry-run                  # optional; do not publish locally
 Do not run `npm publish` locally. Publish by pushing a `v*` tag; GitHub Actions
 does the rest.
 
+## Slash commands
+
+```text
+/pie                          Show pie help
+/pie help                     Show pie help
+/pie rawlog                   Show raw-log status
+/pie rawlog on|off            Enable or disable logging
+/pie rawlog status|path       Inspect state / locate the file
+/pie rawlog clean [--force]   Delete existing logs
+/pie rawlog help              Show rawlog help
+```
+
+Parsing uses `commander`. The command tree is built in `buildPieCommand`.
+Argument completion is derived from the same tree by `getPieCompletions`.
+
 ## Architecture
 
 - `createRawLogExtension(options)` returns the Pi factory. The default export
@@ -80,7 +95,7 @@ does the rest.
   headers are never logged.
 - On POSIX, the log directory is `0700` and files are `0600`; existing files and
   directories are chmod'ed on enable.
-- `/rawlog clean [force]` stops logging, deletes `*.jsonl` files, and resets
+- `/pie rawlog clean [--force]` stops logging, deletes `*.jsonl` files, and resets
   runtime state via `resetLogState`.
 
 ## Invariants and gotchas
@@ -103,9 +118,17 @@ does the rest.
   to a real request. See TODO.md.
 - `after_provider_response` is not emitted for WebSocket transports, so
   `response` records can be missing.
+- CLI parsing uses `commander`. The command tree is `/pie rawlog ...`; extend
+  `buildPieCommand` rather than hand-rolling subcommand parsing.
+- Argument completion is derived from the same Commander tree by
+  `getPieCompletions`.
+- `commander` is a runtime dependency. Keep it in `dependencies`; Pi installs it
+  for distributed packages.
+- `rawlog` has no subcommand and shows status; `rawlog help` shows its help.
+- `clean` accepts `-f, --force`.
 - `request.payload` and `message` are the values at this extension's handler
   position, not necessarily the final wire payload.
-- `/rawlog` state is in-memory. `/reload`, `/new`, `/resume`, and `/fork` reset
+- `/pie rawlog` state is in-memory. `/reload`, `/new`, `/resume`, and `/fork` reset
   it. `--raw-log` re-enables logging after those actions.
 
 ## Testing

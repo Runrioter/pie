@@ -16,10 +16,17 @@ import { REDACTED } from '../extensions/lib/raw-log-helpers.ts';
 import { createRawLogExtension } from '../extensions/raw-log.ts';
 
 type Handler = (event: any, ctx: any) => unknown;
+type CompletionItem = { value: string; label: string; description?: string };
 
 function setup(cwd: string) {
 	const handlers = new Map<string, Handler[]>();
-	const commands = new Map<string, { handler: (args: string, ctx: any) => Promise<void> }>();
+	const commands = new Map<
+		string,
+		{
+			handler: (args: string, ctx: any) => Promise<void>;
+			getArgumentCompletions?: (prefix: string) => CompletionItem[] | null;
+		}
+	>();
 	const flags = new Map<string, { value?: boolean; default?: boolean }>();
 	const notes: [string, string][] = [];
 	const statuses: [string, string | undefined][] = [];
@@ -31,7 +38,13 @@ function setup(cwd: string) {
 		getFlag(name: string) {
 			return flags.get(name)?.value ?? flags.get(name)?.default;
 		},
-		registerCommand(name: string, options: { handler: (args: string, ctx: any) => Promise<void> }) {
+		registerCommand(
+			name: string,
+			options: {
+				handler: (args: string, ctx: any) => Promise<void>;
+				getArgumentCompletions?: (prefix: string) => CompletionItem[] | null;
+			}
+		) {
 			commands.set(name, options);
 		},
 		on(name: string, handler: Handler) {
@@ -63,14 +76,20 @@ function setup(cwd: string) {
 		for (const handler of handlers.get(name) ?? []) await handler(event, ctx);
 	};
 	const command = async (args: string) => {
-		const entry = commands.get('rawlog');
+		const entry = commands.get('pie');
 		assert.ok(entry);
 		await entry.handler(args, ctx);
+	};
+	const completions = async (prefix: string) => {
+		const entry = commands.get('pie');
+		assert.ok(entry);
+		assert.ok(entry.getArgumentCompletions);
+		return await entry.getArgumentCompletions(prefix);
 	};
 	const setConfirm = (value: boolean) => {
 		confirmResult = value;
 	};
-	return { pi, ctx, flags, notes, statuses, emit, command, setConfirm };
+	return { pi, ctx, flags, notes, statuses, emit, command, completions, setConfirm };
 }
 
 function readRecords(cwd: string): Record<string, any>[] {
@@ -156,7 +175,7 @@ test('marks logging broken when a write fails', async () => {
 		createRawLogExtension()(pi as unknown as ExtensionAPI);
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
-		await command('on');
+		await command('rawlog on');
 
 		const dir = join(cwd, '.pi', 'logs', 'raw');
 		const file = join(dir, readdirSync(dir)[0]);
@@ -166,7 +185,7 @@ test('marks logging broken when a write fails', async () => {
 			type: 'before_provider_request',
 			payload: {}
 		});
-		await command('status');
+		await command('rawlog status');
 
 		assert.ok(
 			notes.some(([type, message]) => type === 'error' && message.includes('write failed'))
@@ -176,10 +195,10 @@ test('marks logging broken when a write fails', async () => {
 		);
 		assert.deepEqual(statuses.at(-1), ['raw-log', 'raw-log ERROR']);
 
-		await command('off');
+		await command('rawlog off');
 		assert.deepEqual(statuses.at(-1), ['raw-log', undefined]);
 
-		await command('status');
+		await command('rawlog status');
 		assert.ok(notes.some(([type, message]) => type === 'info' && message === 'raw-log OFF'));
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
@@ -193,14 +212,14 @@ test('tightens permissions on existing log files', async () => {
 		createRawLogExtension()(pi as unknown as ExtensionAPI);
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
-		await command('on');
+		await command('rawlog on');
 
 		const dir = join(cwd, '.pi', 'logs', 'raw');
 		const file = join(dir, readdirSync(dir)[0]);
 		chmodSync(file, 0o644);
 
-		await command('off');
-		await command('on');
+		await command('rawlog off');
+		await command('rawlog on');
 
 		if (process.platform !== 'win32') {
 			assert.equal(statSync(file).mode & 0o777, 0o600);
@@ -229,32 +248,102 @@ test('cleans existing logs after confirmation', async () => {
 		assert.ok(before.some((file) => file.endsWith('.jsonl')));
 
 		setConfirm(false);
-		await command('clean');
+		await command('rawlog clean');
 		assert.deepEqual(readdirSync(dir).sort(), before);
 		assert.ok(notes.some(([type, message]) => type === 'info' && message.includes('cancelled')));
 
 		ctx.hasUI = false;
-		await command('clean');
+		await command('rawlog clean');
 		assert.deepEqual(readdirSync(dir).sort(), before);
 		assert.ok(
-			notes.some(([type, message]) => type === 'warning' && message.includes('clean force'))
+			notes.some(([type, message]) => type === 'warning' && message.includes('clean --force'))
 		);
 		ctx.hasUI = true;
 
 		setConfirm(true);
-		await command('clean');
+		await command('rawlog clean');
 		assert.deepEqual(readdirSync(dir), ['keep.txt']);
-		await command('status');
+		await command('rawlog status');
 		assert.ok(notes.some(([type, message]) => type === 'info' && message === 'raw-log OFF'));
 
-		await command('on');
+		await command('rawlog on');
 		assert.ok(readdirSync(dir).some((file) => file.endsWith('.jsonl')));
 
-		await command('clean force');
+		await command('rawlog clean --force');
 		assert.deepEqual(readdirSync(dir), ['keep.txt']);
 
-		await command('clean force');
+		await command('rawlog clean --force');
 		assert.ok(notes.some(([type, message]) => type === 'info' && message.includes('no logs')));
+	} finally {
+		rmSync(cwd, { recursive: true, force: true });
+	}
+});
+
+test('routes pie subcommands and help', async () => {
+	const cwd = mkdtempSync(join(tmpdir(), 'raw-log-pie-'));
+	try {
+		const { pi, notes, emit, command } = setup(cwd);
+		createRawLogExtension()(pi as unknown as ExtensionAPI);
+		await emit('session_start', { type: 'session_start', reason: 'startup' });
+
+		await command('rawlog');
+		assert.ok(notes.some(([type, message]) => type === 'info' && message === 'raw-log OFF'));
+
+		await command('help');
+		assert.ok(notes.some(([type, message]) => type === 'info' && message.includes('Usage: pie')));
+
+		await command('rawlog help');
+		assert.ok(
+			notes.some(([type, message]) => type === 'info' && message.includes('Usage: pie rawlog'))
+		);
+
+		await command('rawlog nope');
+		assert.ok(
+			notes.some(
+				([type, message]) => type === 'error' && message.includes('unknown rawlog subcommand')
+			)
+		);
+	} finally {
+		rmSync(cwd, { recursive: true, force: true });
+	}
+});
+
+test('completes pie subcommands and options', async () => {
+	const cwd = mkdtempSync(join(tmpdir(), 'raw-log-complete-'));
+	try {
+		const { pi, completions } = setup(cwd);
+		createRawLogExtension()(pi as unknown as ExtensionAPI);
+
+		assert.deepEqual(
+			(await completions(''))?.map((item) => item.value),
+			['rawlog', 'help']
+		);
+		assert.deepEqual(
+			(await completions('rawlog '))?.map((item) => item.value),
+			['rawlog on', 'rawlog off', 'rawlog status', 'rawlog path', 'rawlog clean', 'rawlog help']
+		);
+		assert.deepEqual(
+			(await completions('rawlog '))?.map((item) => item.label),
+			['on', 'off', 'status', 'path', 'clean', 'help']
+		);
+		assert.deepEqual(
+			(await completions('rawlog c'))?.map((item) => item.value),
+			['rawlog clean']
+		);
+		assert.deepEqual(
+			(await completions('rawlog clean '))?.map((item) => item.value),
+			['rawlog clean --force']
+		);
+		assert.deepEqual(
+			(await completions('rawlog clean --f'))?.map((item) => item.value),
+			['rawlog clean --force']
+		);
+		assert.deepEqual(
+			(await completions('rawlog clean -f'))?.map((item) => item.value),
+			['rawlog clean -f']
+		);
+		assert.equal(await completions('rawlog unknown '), null);
+		assert.equal(await completions('rawlog clean --force '), null);
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}
@@ -394,7 +483,7 @@ test('stops when the write queue is full', async () => {
 		createRawLogExtension({ maxPendingBytes: 1 })(pi as unknown as ExtensionAPI);
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
-		await command('on');
+		await command('rawlog on');
 
 		assert.ok(
 			notes.some(([type, message]) => type === 'error' && message.includes('write queue full'))

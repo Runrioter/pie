@@ -37,22 +37,26 @@ Compaction and summarization requests are logged as normal requests.
 ### Usage
 
 ```bash
-pi --raw-log          # start with logging enabled
-/rawlog               # toggle
-/rawlog on|off        # set explicitly
-/rawlog status|path   # inspect state / locate the file
-/rawlog clean [force] # delete existing logs (force skips confirmation)
+pi --raw-log                    # start with logging enabled
+/pie rawlog                     # show status
+/pie rawlog on|off              # set explicitly
+/pie rawlog status|path         # inspect state / locate the file
+/pie rawlog clean [--force]     # delete existing logs
+/pie help                       # show pie help
+/pie rawlog help                # show rawlog help
 ```
 
-`/rawlog clean` deletes all `*.jsonl` files in the raw log directory after
-confirmation; `/rawlog clean force` skips confirmation. If logging is active it
-is stopped first. Non-JSONL files are left alone. This also removes logs created
-by older versions, including files with legacy permissions.
+`/pie` supports argument completion for subcommands and `--force`.
 
-`/rawlog` state is in-memory. `/reload`, `/new`, `/resume`, and `/fork` recreate
-the extension, so logging turns off unless `--raw-log` is set. Conversely,
-`--raw-log` re-enables logging after those actions even if `/rawlog off` was
-used in the previous session.
+`/pie rawlog clean` deletes all `*.jsonl` files in the raw log directory after
+confirmation; `/pie rawlog clean --force` skips confirmation. If logging is
+active it is stopped first. Non-JSONL files are left alone. This also removes
+logs created by older versions, including files with legacy permissions.
+
+`/pie rawlog` state is in-memory. `/reload`, `/new`, `/resume`, and `/fork`
+recreate the extension, so logging turns off unless `--raw-log` is set.
+Conversely, `--raw-log` re-enables logging after those actions even if
+`/pie rawlog off` was used in the previous session.
 
 ### Limits
 
@@ -83,7 +87,7 @@ used in the previous session.
   attributed to the real request.
 - `request` and `message` reflect the values at this extension's handler position; later handlers
   or the transport can rewrite them.
-- Toggling `/rawlog off` then `on` in the same session appends another `session` record to the
+- Toggling `/pie rawlog off` then `on` in the same session appends another `session` record to the
   same file.
 - Writes are asynchronous; a hard crash can lose records still queued.
 - Payloads contain the full conversation — treat logs as sensitive.

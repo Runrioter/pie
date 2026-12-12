@@ -11,7 +11,7 @@ Priorities are suggestions, not commitments.
       does not fire for those cases. Consider logging `message_end` assistant
       error messages and/or `turn_end` / `agent_end` outcomes as `type: "error"`.
 - [ ] Serialize `enable` / `disable` / session transitions with a mutex or
-      transition queue. `/rawlog on|off` and session events can interleave while
+      transition queue. `/pie rawlog on|off` and session events can interleave while
       `disable` is awaiting `writeChain`.
 - [ ] Revisit per-request correlation if Pi ever exposes a request id on
       `provider_stream_event`. Cache-warming separation is currently heuristic
@@ -33,7 +33,7 @@ Priorities are suggestions, not commitments.
       `message` / `events` values to avoid allocating a huge JSON string before
       truncation.
 - [ ] Consider automatic log retention/cleanup (by age/count); manual
-      `/rawlog clean` is implemented.
+      `/pie rawlog clean` is implemented.
 - [ ] Consider a short debounce flush for cache-warming stream events so
       warm-only idle sessions do not hold events until the next turn or
       shutdown.
@@ -53,22 +53,22 @@ Priorities are suggestions, not commitments.
       license/repository/author/files/CHANGELOG/publishConfig.
 - [x] Publish `0.1.0` manually.
 - [x] Add a GitHub Actions publish workflow using npm Trusted Publishing.
-- [ ] Configure the npm Trusted Publisher for `Runrioter/pie` and
+- [x] Configure the npm Trusted Publisher for `Runrioter/pie` and
       `.github/workflows/publish.yml`, allowing `npm publish`.
-- [ ] Publish the first automated release (for example `0.1.1`) to validate the
-      trusted publisher configuration.
+- [x] Publish the first automated release (`0.1.1`) to validate the trusted
+      publisher configuration.
 - [ ] Optionally add `pi.image` / `pi.video` gallery previews.
 - [ ] Revisit the low-severity `npm audit` advisory in Pi's `minimatch`
       dependency. Current action is none because `npm audit fix --force` would
       downgrade Pi to 1.7.0.
-- [ ] Consider a `CHANGELOG.md` and a versioning policy.
+- [ ] Consider a versioning policy.
 - [ ] Consider `.nvmrc` / `.node-version` or a `packageManager` field.
 - [ ] Consider a dedicated JSONL schema reference if the record format grows
       beyond the README table.
 
 ## Done
 
-- [x] `/rawlog clean [force]` for deleting existing logs
+- [x] `/pie rawlog clean [--force]` for deleting existing logs
 - [x] Sensitive-header redaction and file/directory permissions
 - [x] Broken-state handling and error status
 - [x] Async write queue with ordering
@@ -82,3 +82,5 @@ Priorities are suggestions, not commitments.
 - [x] Dependabot for npm dependencies and GitHub Actions
 - [x] `make release` target for version bump, tag, and push
 - [x] Split user-facing README from coding-agent instructions in AGENTS.md
+- [x] Rename the global command to `/pie` and add Commander-based subcommands
+- [x] Add argument autocomplete for `/pie rawlog` subcommands and `--force`

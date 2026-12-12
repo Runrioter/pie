@@ -52,5 +52,8 @@
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-coding-agent": "*"
+	},
+	"dependencies": {
+		"commander": "^15.1.0"
 	}
 }
