@@ -18,7 +18,7 @@ extensions/raw-log.ts             Pi extension factory and runtime state
 extensions/lib/raw-log-helpers.ts Pure helpers (redaction, serialization, etc.)
 tests/raw-log-helpers.test.ts     Helper unit tests
 tests/raw-log.test.ts             Fake pi/ctx integration tests
-.github/workflows/ci.yml          CI on Node 22 and 24
+.github/workflows/ci.yml          CI on Node 22, 24, and 26
 .github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
 .github/dependabot.yml            npm and GitHub Actions updates
 Makefile                          `make release`
@@ -140,7 +140,7 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `ctx.isIdle`, `ctx.hasUI`, and `ui.confirm` are mutable for test scenarios.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
-  `format:check` on Node 22 and 24.
+  `format:check` on Node 22, 24, and 26.
 - The test script uses `--experimental-strip-types`. If changing runtime code,
   verify Node 22.19 compatibility when possible:
   `npx -y node@22.19.0 --experimental-strip-types --test tests/raw-log-helpers.test.ts tests/raw-log.test.ts`.
@@ -174,7 +174,7 @@ for a local publish.
 
 ## CI and dependencies
 
-- CI runs on Node 22 and 24.
+- CI runs on Node 22, 24, and 26.
 - The publish workflow uses Node 24 and npm 11 for Trusted Publishing.
 - Dependabot checks npm dependencies and GitHub Actions weekly. Minor/patch npm
   updates are grouped.
