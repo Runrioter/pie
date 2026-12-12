@@ -55,6 +55,21 @@ npm publish --dry-run                  # optional; do not publish locally
 Do not run `npm publish` locally. Publish by pushing a `v*` tag; GitHub Actions
 does the rest.
 
+## Local project-scope testing
+
+Create a project-local symlink so Pi auto-discovers both extensions:
+
+```bash
+make dev-link
+```
+
+This creates `.pi/extensions -> ../extensions`. `.pi/` is gitignored.
+
+Run `pi --approve` (or trust the project) to load project-local extensions.
+`/reload` picks up edits. `pi -e .pi/extensions` does not work because `-e`
+expects a file or package; use `pi --approve` or
+`pi -e .pi/extensions/raw-log.ts` for one extension.
+
 ## Slash commands
 
 ```text

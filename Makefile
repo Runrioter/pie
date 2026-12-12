@@ -1,6 +1,12 @@
 PART ?= patch
 
-.PHONY: release
+.PHONY: dev-link release
+
+dev-link:
+	@test ! -e .pi/extensions || test -L .pi/extensions || (echo ".pi/extensions exists and is not a symlink"; exit 1)
+	mkdir -p .pi
+	ln -sfn ../extensions .pi/extensions
+	@echo "Linked .pi/extensions -> ../extensions"
 
 release:
 	@test -z "$$(git status --porcelain)" || (echo "Working tree is not clean. Commit or stash changes first."; exit 1)
