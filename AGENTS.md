@@ -197,6 +197,42 @@ for a local publish.
   `minimatch` dependency. Do not run `npm audit fix --force`; it downgrades Pi to
   1.7.0.
 
+## Dependency updates
+
+Dependabot opens PRs for npm and GitHub Actions. Triage by risk:
+
+- npm patch/minor (grouped): merge after CI is green.
+- npm major: read the release notes. Merge only if CI is green and no code or
+  config changes are needed; otherwise defer or ignore the major version.
+- `commander` (runtime): review release notes, run tests, and release a new
+  package version after merging.
+- `@earendil-works/pi-coding-agent` (host-provided): compatibility-sensitive.
+  Check the Pi changelog and run the extension tests. Keep it in
+  `devDependencies` and `peerDependencies`, never `dependencies`.
+- GitHub Actions: review the action release notes. Green CI is a strong signal;
+  merge grouped updates together.
+- Dev-only updates do not require a package release.
+
+Workflow:
+
+1. `gh pr list --author app/dependabot --state open`
+2. `gh pr view <n> --json title,mergeable,statusCheckRollup`
+3. `gh pr checks <n> --watch`
+4. `gh pr diff <n>`
+5. If the branch is behind `main` (for example after a CI matrix change),
+   comment `@dependabot rebase` and wait for checks.
+6. Merge one lockfile-changing PR at a time:
+   `gh pr merge <n> --squash --delete-branch`
+7. Rebase the remaining PRs (`@dependabot rebase`) and repeat.
+8. If CI fails, `gh pr checkout <n>`, run `npm ci`, fix, and push to the
+   Dependabot branch; or close it and open a manual PR.
+9. If an update is not wanted, comment `@dependabot ignore this major version`
+   or close the PR.
+
+Do not merge multiple lockfile PRs simultaneously. Do not run
+`npm audit fix --force` (it downgrades Pi). Do not install extra Node versions
+locally just to validate a Dependabot PR; CI covers the matrix.
+
 ## Documentation
 
 - `README.md` is user-facing only: install, usage, record format, limits,
