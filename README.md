@@ -90,6 +90,16 @@ Conversely, `--pie-rawlog` re-enables logging after those actions even if
 - Writes are asynchronous; a hard crash can lose records still queued.
 - Payloads contain the full conversation — treat logs as sensitive.
 
+## File line preview
+
+In the TUI, type `@path/to/file.ts:12` or `@path/to/file.ts:12-20` to preview
+those lines above the editor. Quoted paths with spaces are supported:
+`@"path with spaces.ts":12-20`.
+
+- The preview is local; the prompt still contains the `@...` token.
+- Only the TUI shows the preview; RPC/print modes do not.
+- Ranges are capped at 20 lines and long lines are truncated.
+
 ## Security
 
 Add `.pi/logs/` to the host project's `.gitignore`. On POSIX, log files are

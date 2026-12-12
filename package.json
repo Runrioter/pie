@@ -1,7 +1,7 @@
 {
 	"name": "@megorich/pie",
 	"version": "0.2.0",
-	"description": "Pi extensions by megorich, including raw-log.",
+	"description": "Pi extensions by megorich: raw-log and file line previews.",
 	"license": "MIT",
 	"author": "Runrioter <runrioter@gmail.com>",
 	"type": "module",
@@ -18,7 +18,9 @@
 		"pi",
 		"pi-extension",
 		"raw-log",
-		"logging"
+		"logging",
+		"file-preview",
+		"line-preview"
 	],
 	"files": [
 		"extensions",
@@ -31,12 +33,13 @@
 	},
 	"pi": {
 		"extensions": [
-			"./extensions/raw-log.ts"
+			"./extensions/raw-log.ts",
+			"./extensions/file-lines.ts"
 		]
 	},
 	"scripts": {
 		"check": "tsc --noEmit",
-		"test": "node --experimental-strip-types --test tests/raw-log-helpers.test.ts tests/raw-log.test.ts",
+		"test": "node --experimental-strip-types --test tests/raw-log-helpers.test.ts tests/raw-log.test.ts tests/file-lines.test.ts",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"prepublishOnly": "npm run check && npm test && npm run format:check"

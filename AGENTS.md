@@ -15,9 +15,12 @@ using npm Trusted Publishing.
 
 ```text
 extensions/raw-log.ts             Pi extension factory and runtime state
+extensions/file-lines.ts          TUI @file:line / @file:start-end preview
 extensions/lib/raw-log-helpers.ts Pure helpers (redaction, serialization, etc.)
+extensions/lib/file-lines-helpers.ts Pure file-line parsing/formatting helpers
 tests/raw-log-helpers.test.ts     Helper unit tests
 tests/raw-log.test.ts             Fake pi/ctx integration tests
+tests/file-lines.test.ts          File-line preview tests
 .github/workflows/ci.yml          CI on Node 22, 24, and 26
 .github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
 .github/dependabot.yml            npm and GitHub Actions updates
@@ -97,6 +100,12 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   directories are chmod'ed on enable.
 - `/pie rawlog clean [--force]` stops logging, deletes `*.jsonl` files, and resets
   runtime state via `resetLogState`.
+- `extensions/file-lines.ts` registers a TUI autocomplete provider in
+  `session_start`. It parses `@file:12` / `@file:12-20`, reads only the requested
+  lines, and shows a preview widget above the editor. The widget is cleared on
+  input and session shutdown.
+- File-line preview is TUI-only; the prompt text is not rewritten. If the model
+  should receive the lines, add an `input` transform separately.
 
 ## Invariants and gotchas
 
@@ -138,6 +147,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `tests/raw-log-helpers.test.ts`.
 - Integration tests use a fake `pi`/`ctx` in `tests/raw-log.test.ts`.
   `ctx.isIdle`, `ctx.hasUI`, and `ui.confirm` are mutable for test scenarios.
+- File-line preview tests live in `tests/file-lines.test.ts`; they fake
+  `addAutocompleteProvider` and `setWidget` and use temporary files.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
   `format:check` on Node 22, 24, and 26.

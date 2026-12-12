@@ -5,6 +5,7 @@
 - Breaking: replace the `/rawlog` command with `/pie rawlog ...`.
 - Breaking: rename the CLI flag `--raw-log` to `--pie-rawlog`.
 - Add Commander-based parsing and argument autocomplete.
+- Add TUI previews for `@file:12` and `@file:12-20`.
 
 ## [0.1.1] - 2026-12-11
 

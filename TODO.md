@@ -84,3 +84,4 @@ Priorities are suggestions, not commitments.
 - [x] Split user-facing README from coding-agent instructions in AGENTS.md
 - [x] Rename the global command to `/pie` and add Commander-based subcommands
 - [x] Add argument autocomplete for `/pie rawlog` subcommands and `--force`
+- [x] Add TUI previews for `@file:12` and `@file:12-20`
