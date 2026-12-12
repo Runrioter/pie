@@ -44,7 +44,7 @@ make release PART=major
 Useful smoke tests:
 
 ```bash
-pi -e ./extensions/raw-log.ts --help   # should show --raw-log
+pi -e ./extensions/raw-log.ts --help   # should show --pie-rawlog
 npm pack --dry-run                     # inspect published tarball
 npm publish --dry-run                  # optional; do not publish locally
 ```
@@ -129,7 +129,7 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - `request.payload` and `message` are the values at this extension's handler
   position, not necessarily the final wire payload.
 - `/pie rawlog` state is in-memory. `/reload`, `/new`, `/resume`, and `/fork` reset
-  it. `--raw-log` re-enables logging after those actions.
+  it. `--pie-rawlog` re-enables logging after those actions.
 
 ## Testing
 

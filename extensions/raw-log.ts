@@ -11,7 +11,7 @@
  *   {"type":"session_end", ...} session shutdown reason
  *
  * Usage:
- *   pi --raw-log              start with logging enabled
+ *   pi --pie-rawlog          start with logging enabled
  *   /pie rawlog               show status
  *   /pie rawlog on|off        set explicitly
  *   /pie rawlog status|path   inspect state / locate the file
@@ -45,7 +45,7 @@ import {
 	withTimeout
 } from './lib/raw-log-helpers.ts';
 
-const STATUS_KEY = 'raw-log';
+const STATUS_KEY = 'pie-rawlog';
 const FLUSH_EVERY = 500;
 
 const DEFAULTS = {
@@ -659,7 +659,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			}
 		}
 
-		pi.registerFlag('raw-log', {
+		pi.registerFlag('pie-rawlog', {
 			description: 'Log raw model requests and responses to the project raw log directory',
 			type: 'boolean',
 			default: false
@@ -694,7 +694,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			pendingBytes = 0;
 			pendingRecords = 0;
 			broken = false;
-			if (enabled || pi.getFlag('raw-log') === true) await enable(ctx, event.reason);
+			if (enabled || pi.getFlag('pie-rawlog') === true) await enable(ctx, event.reason);
 			else ctx.ui.setStatus(STATUS_KEY, undefined);
 		});
 

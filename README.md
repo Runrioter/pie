@@ -37,7 +37,7 @@ Compaction and summarization requests are logged as normal requests.
 ### Usage
 
 ```bash
-pi --raw-log                    # start with logging enabled
+pi --pie-rawlog                 # start with logging enabled
 /pie rawlog                     # show status
 /pie rawlog on|off              # set explicitly
 /pie rawlog status|path         # inspect state / locate the file
@@ -54,8 +54,8 @@ active it is stopped first. Non-JSONL files are left alone. This also removes
 logs created by older versions, including files with legacy permissions.
 
 `/pie rawlog` state is in-memory. `/reload`, `/new`, `/resume`, and `/fork`
-recreate the extension, so logging turns off unless `--raw-log` is set.
-Conversely, `--raw-log` re-enables logging after those actions even if
+recreate the extension, so logging turns off unless `--pie-rawlog` is set.
+Conversely, `--pie-rawlog` re-enables logging after those actions even if
 `/pie rawlog off` was used in the previous session.
 
 ### Limits

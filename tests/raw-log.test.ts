@@ -108,7 +108,7 @@ test('writes the expected JSONL records', async () => {
 	try {
 		const { pi, flags, emit } = setup(cwd);
 		createRawLogExtension()(pi as unknown as ExtensionAPI);
-		flags.get('raw-log')!.value = true;
+		flags.get('pie-rawlog')!.value = true;
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
 		await emit('before_provider_request', {
@@ -193,10 +193,10 @@ test('marks logging broken when a write fails', async () => {
 		assert.ok(
 			notes.some(([type, message]) => type === 'error' && message.startsWith('raw-log ERROR'))
 		);
-		assert.deepEqual(statuses.at(-1), ['raw-log', 'raw-log ERROR']);
+		assert.deepEqual(statuses.at(-1), ['pie-rawlog', 'raw-log ERROR']);
 
 		await command('rawlog off');
-		assert.deepEqual(statuses.at(-1), ['raw-log', undefined]);
+		assert.deepEqual(statuses.at(-1), ['pie-rawlog', undefined]);
 
 		await command('rawlog status');
 		assert.ok(notes.some(([type, message]) => type === 'info' && message === 'raw-log OFF'));
@@ -234,7 +234,7 @@ test('cleans existing logs after confirmation', async () => {
 	try {
 		const { pi, ctx, flags, notes, emit, command, setConfirm } = setup(cwd);
 		createRawLogExtension()(pi as unknown as ExtensionAPI);
-		flags.get('raw-log')!.value = true;
+		flags.get('pie-rawlog')!.value = true;
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
 		await emit('before_provider_request', {
@@ -354,7 +354,7 @@ test('keeps cache-warming records separate from normal requests', async () => {
 	try {
 		const { pi, ctx, flags, emit } = setup(cwd);
 		createRawLogExtension()(pi as unknown as ExtensionAPI);
-		flags.get('raw-log')!.value = true;
+		flags.get('pie-rawlog')!.value = true;
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
 		ctx.isIdle = () => true;
@@ -423,7 +423,7 @@ test('rotates log files when the size limit is reached', async () => {
 	try {
 		const { pi, flags, emit } = setup(cwd);
 		createRawLogExtension({ maxFileBytes: 2048 })(pi as unknown as ExtensionAPI);
-		flags.get('raw-log')!.value = true;
+		flags.get('pie-rawlog')!.value = true;
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
 		for (let i = 0; i < 4; i++) {
@@ -456,7 +456,7 @@ test('truncates oversized records', async () => {
 	try {
 		const { pi, flags, emit } = setup(cwd);
 		createRawLogExtension({ maxRecordBytes: 512 })(pi as unknown as ExtensionAPI);
-		flags.get('raw-log')!.value = true;
+		flags.get('pie-rawlog')!.value = true;
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
 		await emit('before_provider_request', {
@@ -488,7 +488,7 @@ test('stops when the write queue is full', async () => {
 		assert.ok(
 			notes.some(([type, message]) => type === 'error' && message.includes('write queue full'))
 		);
-		assert.deepEqual(statuses.at(-1), ['raw-log', 'raw-log ERROR']);
+		assert.deepEqual(statuses.at(-1), ['pie-rawlog', 'raw-log ERROR']);
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}

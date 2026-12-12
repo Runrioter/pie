@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Breaking: replace the `/rawlog` command with `/pie rawlog ...`.
+- Breaking: rename the CLI flag `--raw-log` to `--pie-rawlog`.
 - Add Commander-based parsing and argument autocomplete.
 
 ## [0.1.1] - 2026-12-11
