@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0] - 2026-12-12
 
 - Breaking: replace the `/rawlog` command with `/pie rawlog ...`.
 - Breaking: rename the CLI flag `--raw-log` to `--pie-rawlog`.
