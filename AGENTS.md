@@ -5,8 +5,8 @@ Instructions for coding agents working on `@megorich/pie`.
 ## Project overview
 
 `@megorich/pie` is a Pi package containing `raw-log`, an opt-in logger for raw
-model I/O. Pi loads `extensions/raw-log.ts` through the `pi.extensions` manifest
-in `package.json`.
+model I/O, and `file-lines`, a TUI preview for `@file:line` / `@file:start-end`.
+Pi loads both through the `pi.extensions` manifest in `package.json`.
 
 The package is published to npm. Releases are published from GitHub Actions
 using npm Trusted Publishing.
@@ -24,7 +24,7 @@ tests/file-lines.test.ts          File-line preview tests
 .github/workflows/ci.yml          CI on Node 22, 24, and 26
 .github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
 .github/dependabot.yml            npm and GitHub Actions updates
-Makefile                          `make release`
+Makefile                          `make dev-link` / `make release`
 README.md                         User-facing documentation only
 TODO.md                           Known gaps and remaining work
 CHANGELOG.md                      Release notes
@@ -39,6 +39,7 @@ npm run check          # tsc --noEmit
 npm test               # node --experimental-strip-types --test ...
 npm run format         # prettier --write .
 npm run format:check   # prettier --check .
+make dev-link          # project-scope symlink for local testing
 make release           # patch release
 make release PART=minor
 make release PART=major
@@ -48,6 +49,7 @@ Useful smoke tests:
 
 ```bash
 pi -e ./extensions/raw-log.ts --help   # should show --pie-rawlog
+pi --approve --help                    # loads project-local extensions
 npm pack --dry-run                     # inspect published tarball
 npm publish --dry-run                  # optional; do not publish locally
 ```
@@ -158,8 +160,9 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 ## Testing
 
 - Add tests for every behavior change.
-- Put pure logic in `extensions/lib/raw-log-helpers.ts` and add unit tests in
-  `tests/raw-log-helpers.test.ts`.
+- Put pure logic in `extensions/lib/raw-log-helpers.ts` or
+  `extensions/lib/file-lines-helpers.ts` and add unit tests in
+  `tests/raw-log-helpers.test.ts` or `tests/file-lines.test.ts`.
 - Integration tests use a fake `pi`/`ctx` in `tests/raw-log.test.ts`.
   `ctx.isIdle`, `ctx.hasUI`, and `ui.confirm` are mutable for test scenarios.
 - File-line preview tests live in `tests/file-lines.test.ts`; they fake
@@ -203,9 +206,9 @@ Trusted Publisher configuration on npmjs.com:
 - Workflow filename: `publish.yml`
 - Allowed actions: enable `npm publish`
 
-The first successful publish must happen within 2 days of creating the trusted
-publisher configuration. Since `0.1.0` was published manually, the first
-automated release must be a new version such as `0.1.1`.
+The trusted publisher configuration is already validated by the `0.1.1` and
+`0.2.0` releases. If you recreate it, the first successful publish must happen
+within 2 days.
 
 Never publish locally. If an emergency manual publish is unavoidable, ensure the
 tag and `package.json` version match, and note that provenance is not generated
@@ -261,8 +264,8 @@ locally just to validate a Dependabot PR; CI covers the matrix.
 
 ## Documentation
 
-- `README.md` is user-facing only: install, usage, record format, limits,
-  caveats, and security.
+- `README.md` is user-facing only: install, usage, raw-log record format,
+  file-line preview, limits, caveats, and security.
 - Put development, release, CI, and architecture details in this file.
 - Put remaining work and known limitations in `TODO.md`.
 - Keep README, AGENTS.md, and TODO.md in sync when behavior changes.

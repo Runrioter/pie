@@ -1,7 +1,7 @@
 # TODO
 
-Open work for `pie` / `raw-log`. See [README](README.md) for user-facing
-behavior and [AGENTS.md](AGENTS.md) for development notes.
+Open work for `pie` (raw-log and file-line previews). See [README](README.md)
+for user-facing behavior and [AGENTS.md](AGENTS.md) for development notes.
 Priorities are suggestions, not commitments.
 
 ## Correctness / Pi API limits
@@ -55,8 +55,7 @@ Priorities are suggestions, not commitments.
 - [x] Add a GitHub Actions publish workflow using npm Trusted Publishing.
 - [x] Configure the npm Trusted Publisher for `Runrioter/pie` and
       `.github/workflows/publish.yml`, allowing `npm publish`.
-- [x] Publish the first automated release (`0.1.1`) to validate the trusted
-      publisher configuration.
+- [x] Publish automated releases (`0.1.1`, `0.2.0`) through Trusted Publishing.
 - [ ] Optionally add `pi.image` / `pi.video` gallery previews.
 - [ ] Revisit the low-severity `npm audit` advisory in Pi's `minimatch`
       dependency. Current action is none because `npm audit fix --force` would
@@ -78,10 +77,11 @@ Priorities are suggestions, not commitments.
 - [x] Cache-warming separation from normal requests
 - [x] Unit and integration tests
 - [x] Prettier, `engines`, `peerDependencies`
-- [x] CI on Node 22 and 24
+- [x] CI on Node 22, 24, and 26
 - [x] Dependabot for npm dependencies and GitHub Actions
 - [x] `make release` target for version bump, tag, and push
 - [x] Split user-facing README from coding-agent instructions in AGENTS.md
 - [x] Rename the global command to `/pie` and add Commander-based subcommands
 - [x] Add argument autocomplete for `/pie rawlog` subcommands and `--force`
 - [x] Add TUI previews for `@file:12` and `@file:12-20`
+- [x] Add project-scope dev symlink (`make dev-link`)
