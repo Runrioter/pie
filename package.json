@@ -1,6 +1,6 @@
 {
 	"name": "@megorich/pie",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Pi extensions by megorich: raw-log and file line previews.",
 	"license": "MIT",
 	"author": "Runrioter <runrioter@gmail.com>",
