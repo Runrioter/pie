@@ -126,8 +126,9 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - `extensions/lib/file-lines-preview.ts` owns the shared line reader and the
   `/pie preview` overlay. The overlay uses `ctx.ui.custom({ overlay: true })`,
   anchors on the right, wraps long lines, and scrolls with arrows/PgUp/PgDn.
-- Inline previews are limited by Pi's 10-line widget cap; the overlay can show up
-  to 5000 lines.
+- Inline previews are limited by Pi's 10-line widget cap; larger ranges show the
+  first and last 3 lines with an omission marker. The overlay can show up to
+  5000 lines.
 - File-line preview is TUI-only; the prompt text is not rewritten. If the model
   should receive the lines, add an `input` transform separately.
 

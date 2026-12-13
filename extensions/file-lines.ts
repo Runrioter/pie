@@ -8,6 +8,7 @@ import { readLines, rememberPreview } from './lib/file-lines-preview.ts';
 
 const PREVIEW_WIDGET_KEY = 'pie-file-preview';
 const MAX_INLINE_PREVIEW_LINES = 8;
+const MAX_INLINE_SCAN_LINES = 5000;
 const MAX_LINE_LENGTH = 200;
 
 function clearPreview(ctx: ExtensionContext) {
@@ -35,11 +36,12 @@ export default function (pi: ExtensionAPI) {
 				if (options.signal.aborted) return null;
 
 				const filePath = resolvePreviewPath(ctx.cwd, token.file);
-				const previewEnd = Math.min(token.end, token.start + MAX_INLINE_PREVIEW_LINES - 1);
+				const requestedRangeLength = token.end - token.start + 1;
+				const scanEnd = Math.min(token.end, token.start + MAX_INLINE_SCAN_LINES - 1);
 
 				let preview: string[];
 				try {
-					preview = await readLines(filePath, token.start, previewEnd, options.signal);
+					preview = await readLines(filePath, token.start, scanEnd, options.signal);
 				} catch (error) {
 					if (options.signal.aborted) return null;
 					if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
@@ -63,13 +65,18 @@ export default function (pi: ExtensionAPI) {
 					token.end !== token.start ? `-${token.end}` : ''
 				}`;
 				const previewLines = formatPreviewLines(preview, token.start, MAX_LINE_LENGTH);
-				const filledWindow = preview.length === previewEnd - token.start + 1;
-				const truncated = token.end > previewEnd && filledWindow;
-				const content = truncated
-					? previewLines.slice(0, MAX_INLINE_PREVIEW_LINES - 1)
-					: previewLines.slice(0, MAX_INLINE_PREVIEW_LINES);
-				const widgetLines = [header, ...content];
-				if (truncated) widgetLines.push('…');
+				const reachedScanLimit = preview.length === MAX_INLINE_SCAN_LINES;
+				const canShowTail = requestedRangeLength <= MAX_INLINE_SCAN_LINES || !reachedScanLimit;
+				const widgetLines = [header];
+
+				if (previewLines.length <= MAX_INLINE_PREVIEW_LINES) {
+					widgetLines.push(...previewLines);
+				} else {
+					widgetLines.push(...previewLines.slice(0, 3));
+					const omitted = canShowTail ? previewLines.length - 6 : requestedRangeLength - 3;
+					widgetLines.push('…', `… ${omitted} lines omitted`);
+					if (canShowTail) widgetLines.push(...previewLines.slice(-3));
+				}
 				widgetLines.push('/pie preview for full view');
 
 				ctx.ui.setWidget(PREVIEW_WIDGET_KEY, widgetLines, {

@@ -3,6 +3,7 @@
 ## [0.3.0] - 2026-12-12
 
 - Add TUI previews for `@file:12` and `@file:12-20`.
+- Show head/tail lines with an omission marker for larger inline ranges.
 - Add `/pie preview` for a scrollable right-side file preview overlay.
 - Replace deprecated Commander `addHelpCommand` usage.
 

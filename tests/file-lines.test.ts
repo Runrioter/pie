@@ -250,8 +250,15 @@ test('truncates long preview ranges', async () => {
 		assert.ok(preview);
 		assert.equal(preview[0], 'long.ts:1-30');
 		assert.equal(preview.length, 10);
-		assert.equal(preview.at(-2), '…');
-		assert.equal(preview.at(-1), '/pie preview for full view');
+		assert.equal(preview[1], '   1 | line1');
+		assert.equal(preview[2], '   2 | line2');
+		assert.equal(preview[3], '   3 | line3');
+		assert.equal(preview[4], '…');
+		assert.equal(preview[5], '… 24 lines omitted');
+		assert.equal(preview[6], '  28 | line28');
+		assert.equal(preview[7], '  29 | line29');
+		assert.equal(preview[8], '  30 | line30');
+		assert.equal(preview[9], '/pie preview for full view');
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}
