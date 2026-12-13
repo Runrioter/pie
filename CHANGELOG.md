@@ -1,11 +1,17 @@
 # Changelog
 
-## [0.3.0] - 2026-12-12
+## [Unreleased]
 
-- Add TUI previews for `@file:12` and `@file:12-20`.
 - Show head/tail lines with an omission marker for larger inline ranges.
 - Include the exact `/pie preview @file:range` command in the inline hint.
 - Add `/pie preview` for a scrollable right-side file preview overlay.
+- Show the full file in the preview overlay with an editable highlighted selection.
+  Enter applies the range to the editor token; clearing removes it.
+- Add a themed left border and theme-token colors to the overlay.
+
+## [0.3.0] - 2026-12-12
+
+- Add TUI previews for `@file:12` and `@file:12-20`.
 - Replace deprecated Commander `addHelpCommand` usage.
 
 ## [0.2.0] - 2026-12-12

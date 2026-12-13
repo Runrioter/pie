@@ -99,9 +99,22 @@ those lines above the editor. Quoted paths with spaces are supported:
 The inline preview is capped by Pi's 10-line widget limit. For a larger,
 scrollable view, run `/pie preview` after typing the token, or
 `/pie preview <file>[:start[-end]]` directly. The overlay opens on the right side
-and supports `↑/↓`, `PgUp/PgDn`, `Home/End`, and `Esc` to close.
+and always shows the full file; the current line or range is highlighted.
 
-- The preview is local; the prompt still contains the `@...` token.
+Overlay keys:
+
+- `↑/↓` or `j/k`: move the cursor
+- `PgUp/PgDn`, `Home/End`: jump
+- `v`: start or stop selecting
+- `c`: clear the selection
+- `Enter`: apply the selection to the editor token
+- `Esc`: cancel without changing the token
+
+Applying a selection replaces the `@file:range` token in the editor; clearing the
+selection removes it.
+
+- The inline preview is local; the prompt keeps the `@...` token. The overlay
+  updates the token only when you press `Enter`.
 - Only the TUI shows the preview; RPC/print modes do not.
 - Inline previews show up to 8 content lines. Larger ranges show the first and
   last 3 lines with an omission marker; the hint includes the exact

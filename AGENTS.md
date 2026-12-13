@@ -126,13 +126,17 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - `extensions/lib/file-lines-preview.ts` owns the shared line reader and the
   `/pie preview` overlay. The overlay uses `ctx.ui.custom({ overlay: true })`,
   anchors on the right, wraps long lines, and scrolls with arrows/PgUp/PgDn.
-  Colors come from theme tokens (`borderAccent`, `accent`, `dim`); do not
-  hard-code colors.
+  It always shows the full file (up to 5000 lines) and highlights the current
+  selection. `v` selects, `c` clears, `Enter` applies, and `Esc` cancels.
+  `updateEditorSelection` replaces or removes the `@file:range` token in the
+  editor. Colors come from theme tokens (`borderAccent`, `accent`, `dim`,
+  `selectedBg`); do not hard-code colors.
 - Inline previews are limited by Pi's 10-line widget cap; larger ranges show the
   first and last 3 lines with an omission marker. The hint includes the exact
   `/pie preview @file:range` command. The overlay can show up to 5000 lines.
-- File-line preview is TUI-only; the prompt text is not rewritten. If the model
-  should receive the lines, add an `input` transform separately.
+- Inline previews do not rewrite the prompt. The overlay applies the selected
+  range to the editor token on `Enter`. If the model should receive the lines,
+  add an `input` transform separately.
 
 ## Invariants and gotchas
 
@@ -176,8 +180,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - Integration tests use a fake `pi`/`ctx` in `tests/raw-log.test.ts`.
   `ctx.isIdle`, `ctx.hasUI`, and `ui.confirm` are mutable for test scenarios.
 - File-line preview tests live in `tests/file-lines.test.ts`; they fake
-  `addAutocompleteProvider`, `setWidget`, and `ui.custom`, and use temporary
-  files.
+  `addAutocompleteProvider`, `setWidget`, and `ui.custom`, cover selection
+  editing/editor token updates, and use temporary files.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
   `format:check` on Node 22, 24, and 26.

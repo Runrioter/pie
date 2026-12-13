@@ -10,7 +10,11 @@ import {
 	parseFileLineToken,
 	resolvePreviewPath
 } from '../extensions/lib/file-lines-helpers.ts';
-import { openFilePreview, rememberPreview } from '../extensions/lib/file-lines-preview.ts';
+import {
+	openFilePreview,
+	rememberPreview,
+	updateEditorSelection
+} from '../extensions/lib/file-lines-preview.ts';
 
 type Handler = (event: any, ctx: any) => unknown;
 
@@ -298,39 +302,76 @@ test('opens a scrollable right-side preview overlay', async () => {
 
 		const tui = { terminal: { rows: 40 }, requestRender() {} };
 		const colors: string[] = [];
+		const bgColors: string[] = [];
 		const theme = {
 			fg: (color: string, text: string) => {
 				colors.push(color);
 				return text;
+			},
+			bg: (color: string, text: string) => {
+				bgColors.push(color);
+				return text;
 			}
 		};
-		let closed = false;
-		const component = captured.factory(tui, theme, {}, () => {
-			closed = true;
+		let closed: any;
+		const component = captured.factory(tui, theme, {}, (result: any) => {
+			closed = result;
 		});
 		const rendered = component.render(80);
 		assert.ok(rendered.some((line: string) => line.includes('sample.ts:2-3')));
 		assert.ok(rendered.some((line: string) => line.includes('line2')));
 		assert.ok(rendered.some((line: string) => line.includes('line3')));
-		assert.ok(rendered.at(-1)?.includes('Esc close'));
+		assert.ok(rendered.at(-1)?.includes('Esc cancel'));
 		assert.ok(rendered.every((line: string) => line.startsWith('│ ')));
 		assert.ok(colors.includes('borderAccent'));
 		assert.ok(colors.includes('accent'));
 		assert.ok(colors.includes('dim'));
+		assert.ok(bgColors.includes('selectedBg'));
 
 		component.handleInput('\x1b');
-		assert.equal(closed, true);
+		assert.equal(closed.action, 'cancel');
 
-		await openFilePreview(ctx as any, 'sample.ts:1-100');
+		await openFilePreview(ctx as any, 'sample.ts');
 		const scrollable = captured.factory(tui, theme, {}, () => {});
 		const beforeScroll = scrollable.render(80);
-		assert.ok(beforeScroll.some((line: string) => line.includes('line1')));
-		scrollable.handleInput('j');
+		assert.ok(beforeScroll.some((line: string) => line.includes('   1 | line1')));
+		for (let i = 0; i < 30; i++) scrollable.handleInput('j');
 		const afterScroll = scrollable.render(80);
 		assert.ok(!afterScroll.some((line: string) => line.includes('   1 | line1')));
-		assert.ok(afterScroll.some((line: string) => line.includes('line2')));
+		assert.ok(afterScroll.some((line: string) => line.includes('  31 | line31')));
 
 		assert.equal(notes.length, 0);
+
+		await openFilePreview(ctx as any, 'sample.ts:50-60');
+		const centered = captured.factory(tui, theme, {}, () => {});
+		const centeredLines = centered.render(80);
+		assert.ok(centeredLines.some((line: string) => line.includes('  50 | line50')));
+		assert.ok(!centeredLines.some((line: string) => line.includes('   1 | line1')));
+
+		await openFilePreview(ctx as any, 'sample.ts');
+		let selectionResult: any;
+		const selectable = captured.factory(tui, theme, {}, (result: any) => {
+			selectionResult = result;
+		});
+		selectable.render(80);
+		selectable.handleInput('j');
+		selectable.handleInput('v');
+		selectable.handleInput('j');
+		selectable.handleInput('\r');
+		assert.deepEqual(selectionResult, {
+			action: 'apply',
+			selection: { start: 2, end: 3 }
+		});
+
+		await openFilePreview(ctx as any, 'sample.ts:2-3');
+		let clearedResult: any;
+		const clearable = captured.factory(tui, theme, {}, (result: any) => {
+			clearedResult = result;
+		});
+		clearable.handleInput('c');
+		clearable.handleInput('\r');
+		assert.equal(clearedResult.action, 'apply');
+		assert.equal(clearedResult.selection, undefined);
 
 		const nonTui = { ...ctx, mode: 'print' };
 		await openFilePreview(nonTui as any);
@@ -338,4 +379,37 @@ test('opens a scrollable right-side preview overlay', async () => {
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}
+});
+
+test('updates the editor token from a preview selection', () => {
+	let text = 'look at @sample.ts:1-1 please';
+	const ctx = {
+		ui: {
+			getEditorText: () => text,
+			setEditorText: (next: string) => {
+				text = next;
+			}
+		}
+	};
+
+	updateEditorSelection(ctx as any, 'sample.ts', { start: 2, end: 3 });
+	assert.equal(text, 'look at @sample.ts:2-3 please');
+
+	updateEditorSelection(ctx as any, 'sample.ts', undefined);
+	assert.equal(text, 'look at please');
+
+	updateEditorSelection(ctx as any, 'sample.ts', { start: 4, end: 4 });
+	assert.equal(text, 'look at please @sample.ts:4');
+
+	text = 'see @"path with spaces.ts":1-2';
+	updateEditorSelection(ctx as any, 'path with spaces.ts', { start: 3, end: 4 });
+	assert.equal(text, 'see @"path with spaces.ts":3-4');
+
+	text = 'see @sample.tsx';
+	updateEditorSelection(ctx as any, 'sample.ts', { start: 2, end: 3 });
+	assert.equal(text, 'see @sample.tsx @sample.ts:2-3');
+
+	text = 'see @sample.ts:1-2, ok';
+	updateEditorSelection(ctx as any, 'sample.ts', { start: 3, end: 4 });
+	assert.equal(text, 'see @sample.ts:3-4, ok');
 });
