@@ -90,19 +90,25 @@ class FilePreviewOverlay implements Component {
 	}
 
 	render(width: number): string[] {
-		const wrapped = this.getWrapped(width);
+		if (width <= 2) return [truncateToWidth(this.title, width)];
+
+		const innerWidth = width - 2;
+		const border = this.theme.fg('border', '│ ');
+		const wrapped = this.getWrapped(innerWidth);
 		const maxScroll = Math.max(0, wrapped.length - this.viewportHeight);
 		if (this.scrollTop > maxScroll) this.scrollTop = maxScroll;
 
-		const header = truncateToWidth(this.theme.fg('accent', this.title), width);
-		const footer = truncateToWidth(
-			this.theme.fg('dim', '↑/↓ scroll · PgUp/PgDn page · Home/End · Esc close'),
-			width
-		);
+		const header = border + truncateToWidth(this.theme.fg('accent', this.title), innerWidth);
+		const footer =
+			border +
+			truncateToWidth(
+				this.theme.fg('dim', '↑/↓ scroll · PgUp/PgDn page · Home/End · Esc close'),
+				innerWidth
+			);
 		const body = wrapped.slice(this.scrollTop, this.scrollTop + this.viewportHeight);
 		while (body.length < this.viewportHeight) body.push('');
 
-		return [header, ...body, footer];
+		return [header, ...body.map((line) => border + truncateToWidth(line, innerWidth)), footer];
 	}
 
 	handleInput(data: string): void {

@@ -307,6 +307,7 @@ test('opens a scrollable right-side preview overlay', async () => {
 		assert.ok(rendered.some((line: string) => line.includes('line2')));
 		assert.ok(rendered.some((line: string) => line.includes('line3')));
 		assert.ok(rendered.at(-1)?.includes('Esc close'));
+		assert.ok(rendered.every((line: string) => line.startsWith('│ ')));
 
 		component.handleInput('\x1b');
 		assert.equal(closed, true);
