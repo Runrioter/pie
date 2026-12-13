@@ -93,7 +93,7 @@ class FilePreviewOverlay implements Component {
 		if (width <= 2) return [truncateToWidth(this.title, width)];
 
 		const innerWidth = width - 2;
-		const border = this.theme.fg('border', '│ ');
+		const border = this.theme.fg('borderAccent', '│ ');
 		const wrapped = this.getWrapped(innerWidth);
 		const maxScroll = Math.max(0, wrapped.length - this.viewportHeight);
 		if (this.scrollTop > maxScroll) this.scrollTop = maxScroll;

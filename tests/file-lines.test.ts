@@ -297,7 +297,13 @@ test('opens a scrollable right-side preview overlay', async () => {
 		assert.equal(captured.options.overlayOptions.anchor, 'right-center');
 
 		const tui = { terminal: { rows: 40 }, requestRender() {} };
-		const theme = { fg: (_color: string, text: string) => text };
+		const colors: string[] = [];
+		const theme = {
+			fg: (color: string, text: string) => {
+				colors.push(color);
+				return text;
+			}
+		};
 		let closed = false;
 		const component = captured.factory(tui, theme, {}, () => {
 			closed = true;
@@ -308,6 +314,9 @@ test('opens a scrollable right-side preview overlay', async () => {
 		assert.ok(rendered.some((line: string) => line.includes('line3')));
 		assert.ok(rendered.at(-1)?.includes('Esc close'));
 		assert.ok(rendered.every((line: string) => line.startsWith('│ ')));
+		assert.ok(colors.includes('borderAccent'));
+		assert.ok(colors.includes('accent'));
+		assert.ok(colors.includes('dim'));
 
 		component.handleInput('\x1b');
 		assert.equal(closed, true);
