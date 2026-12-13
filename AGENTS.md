@@ -27,6 +27,7 @@ tests/file-lines.test.ts          File-line preview tests
 .github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
 .github/dependabot.yml            npm and GitHub Actions updates
 Makefile                          `make dev-link` / `make release`
+.versionrc.json                   commit-and-tag-version config
 README.md                         Package overview and extension links
 docs/raw-log.md                   raw-log usage and record format
 docs/file-lines.md                file-lines inline/overlay usage
@@ -209,15 +210,23 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 
 ## Release
 
-1. Update `CHANGELOG.md`.
+1. Use Conventional Commits for changes: `feat:`, `fix:`, `perf:`, `refactor:`.
+   `docs`, `test`, `build`, `ci`, and `chore` commits are hidden from the
+   changelog by `.versionrc.json`.
 2. Run `make release` for a patch release, or `make release PART=minor` /
    `make release PART=major`.
 3. `make release` checks for a clean tree, the `main` branch, and that local
    `main` is not behind `origin/main`. It then runs `check`/`test`/`format:check`,
-   runs `npm version`, and pushes the commit and annotated tag.
+   runs `commit-and-tag-version`, and pushes the commit and annotated tag.
+   `commit-and-tag-version` bumps the version, updates `CHANGELOG.md`, and puts
+   both in the same release commit. Do not edit `CHANGELOG.md` manually for a
+   release.
 4. GitHub Actions `publish.yml` runs on the `v*` tag, verifies the tag matches
    `package.json`, skips versions already on npm, and publishes through npm
    Trusted Publishing.
+
+If a release contains only hidden commit types, the generated changelog section
+can be empty. Use a `feat:` or `fix:` commit, or adjust `.versionrc.json`.
 
 Trusted Publisher configuration on npmjs.com:
 

@@ -88,3 +88,4 @@ Priorities are suggestions, not commitments.
 - [x] Add project-scope dev symlink (`make dev-link`)
 - [x] Split per-extension usage into `docs/raw-log.md` and `docs/file-lines.md`
 - [x] Add gallery preview image and explicit `pi.changelogPath`
+- [x] Automate changelog generation with `commit-and-tag-version`

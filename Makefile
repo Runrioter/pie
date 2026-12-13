@@ -17,6 +17,6 @@ release:
 	npm run check
 	npm test
 	npm run format:check
-	npm version $(PART) -m "Release v%s"
+	npx commit-and-tag-version --release-as $(PART)
 	git push --follow-tags
 	@echo "Pushed. Watch the Publish workflow: https://github.com/Runrioter/pie/actions/workflows/publish.yml"
