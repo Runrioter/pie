@@ -77,7 +77,7 @@ export default function (pi: ExtensionAPI) {
 					widgetLines.push('…', `… ${omitted} lines omitted`);
 					if (canShowTail) widgetLines.push(...previewLines.slice(-3));
 				}
-				widgetLines.push('/pie preview for full view');
+				widgetLines.push(`/pie preview ${token.token} for full view`);
 
 				ctx.ui.setWidget(PREVIEW_WIDGET_KEY, widgetLines, {
 					placement: 'aboveEditor'

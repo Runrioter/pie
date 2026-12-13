@@ -104,7 +104,8 @@ and supports `↑/↓`, `PgUp/PgDn`, `Home/End`, and `Esc` to close.
 - The preview is local; the prompt still contains the `@...` token.
 - Only the TUI shows the preview; RPC/print modes do not.
 - Inline previews show up to 8 content lines. Larger ranges show the first and
-  last 3 lines with an omission marker; the hint points to `/pie preview`.
+  last 3 lines with an omission marker; the hint includes the exact
+  `/pie preview @file:range` command.
 - The overlay can show up to 5000 lines with scrolling; long lines wrap.
 
 ## Security

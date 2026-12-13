@@ -4,6 +4,7 @@
 
 - Add TUI previews for `@file:12` and `@file:12-20`.
 - Show head/tail lines with an omission marker for larger inline ranges.
+- Include the exact `/pie preview @file:range` command in the inline hint.
 - Add `/pie preview` for a scrollable right-side file preview overlay.
 - Replace deprecated Commander `addHelpCommand` usage.
 

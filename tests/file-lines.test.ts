@@ -116,12 +116,14 @@ test('previews a single line and a line range', async () => {
 		assert.equal(range?.items[0]?.label, 'sample.ts:2-3');
 		assert.ok(widgets.at(-1)?.some((line) => line.includes('   2 | line2')));
 		assert.ok(widgets.at(-1)?.some((line) => line.includes('   3 | line3')));
+		assert.equal(widgets.at(-1)?.at(-1), '/pie preview @sample.ts:2-3 for full view');
 
 		const singleText = '@sample.ts:2';
 		const single = await provider.getSuggestions([singleText], 0, singleText.length, options);
 		assert.equal(single?.items[0]?.label, 'sample.ts:2');
 		assert.ok(widgets.at(-1)?.some((line) => line.includes('   2 | line2')));
 		assert.ok(!widgets.at(-1)?.some((line) => line.includes('line3')));
+		assert.equal(widgets.at(-1)?.at(-1), '/pie preview @sample.ts:2 for full view');
 
 		assert.equal(currentCalls, 0);
 	} finally {
@@ -153,6 +155,7 @@ test('supports quoted paths with spaces', async () => {
 		assert.equal(result?.items[0]?.label, 'path with spaces.ts:1-2');
 		assert.ok(widgets.at(-1)?.some((line) => line.includes('   1 | first')));
 		assert.ok(widgets.at(-1)?.some((line) => line.includes('   2 | second')));
+		assert.equal(widgets.at(-1)?.at(-1), '/pie preview @"path with spaces.ts":1-2 for full view');
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}
@@ -258,7 +261,7 @@ test('truncates long preview ranges', async () => {
 		assert.equal(preview[6], '  28 | line28');
 		assert.equal(preview[7], '  29 | line29');
 		assert.equal(preview[8], '  30 | line30');
-		assert.equal(preview[9], '/pie preview for full view');
+		assert.equal(preview[9], '/pie preview @long.ts:1-30 for full view');
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}
