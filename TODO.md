@@ -86,3 +86,4 @@ Priorities are suggestions, not commitments.
 - [x] Add TUI previews for `@file:12` and `@file:12-20`
 - [x] Add `/pie preview` full-file scrollable overlay with editable selection
 - [x] Add project-scope dev symlink (`make dev-link`)
+- [x] Split per-extension usage into `docs/raw-log.md` and `docs/file-lines.md`

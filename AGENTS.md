@@ -26,7 +26,9 @@ tests/file-lines.test.ts          File-line preview tests
 .github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
 .github/dependabot.yml            npm and GitHub Actions updates
 Makefile                          `make dev-link` / `make release`
-README.md                         User-facing documentation only
+README.md                         Package overview and extension links
+docs/raw-log.md                   raw-log usage and record format
+docs/file-lines.md                file-lines inline/overlay usage
 TODO.md                           Known gaps and remaining work
 CHANGELOG.md                      Release notes
 LICENSE                           MIT
@@ -148,8 +150,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `@earendil-works/pi-coding-agent` and `@earendil-works/pi-tui` in
   `peerDependencies` with `"*"` and in `devDependencies` for local types/tests.
 - Keep the `files` whitelist in `package.json` correct. It must include
-  `extensions`, `README.md`, `LICENSE`, and `CHANGELOG.md`. Tests, CI, TODO, and
-  AGENTS are repo-only.
+  `extensions`, `docs`, `README.md`, `LICENSE`, and `CHANGELOG.md`. Tests, CI,
+  TODO, and AGENTS are repo-only.
 - Keep `package.json` version and the git tag in sync. The publish workflow
   verifies this.
 - Never move or reuse a published tag. Bump the version instead.
@@ -279,11 +281,12 @@ locally just to validate a Dependabot PR; CI covers the matrix.
 
 ## Documentation
 
-- `README.md` is user-facing only: install, usage, raw-log record format,
-  file-line preview, limits, caveats, and security.
+- `README.md` is the package overview: install, extension list, short usage, and
+  links to per-extension docs.
+- Put per-extension usage in `docs/<extension>.md` and link it from README.
 - Put development, release, CI, and architecture details in this file.
 - Put remaining work and known limitations in `TODO.md`.
-- Keep README, AGENTS.md, and TODO.md in sync when behavior changes.
+- Keep README, docs, AGENTS.md, and TODO.md in sync when behavior changes.
 
 ## Security
 

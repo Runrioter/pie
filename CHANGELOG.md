@@ -8,6 +8,7 @@
 - Show the full file in the preview overlay with an editable highlighted selection.
   Enter applies the range to the editor token; clearing removes it.
 - Add a themed left border and theme-token colors to the overlay.
+- Split per-extension usage into `docs/raw-log.md` and `docs/file-lines.md`.
 
 ## [0.3.0] - 2026-12-12
 
