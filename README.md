@@ -1,5 +1,7 @@
 # @megorich/pie
 
+![pie](assets/pie.png)
+
 Pi extensions by megorich.
 
 ## Install

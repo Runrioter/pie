@@ -25,6 +25,7 @@
 	"files": [
 		"extensions",
 		"docs",
+		"assets",
 		"README.md",
 		"LICENSE",
 		"CHANGELOG.md"
@@ -36,7 +37,9 @@
 		"extensions": [
 			"./extensions/raw-log.ts",
 			"./extensions/file-lines.ts"
-		]
+		],
+		"image": "./assets/pie.png",
+		"changelogPath": "./CHANGELOG.md"
 	},
 	"scripts": {
 		"check": "tsc --noEmit",

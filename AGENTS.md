@@ -9,7 +9,8 @@ model I/O, and `file-lines`, a TUI preview for `@file:line` / `@file:start-end`.
 Pi loads both through the `pi.extensions` manifest in `package.json`.
 
 The package is published to npm. Releases are published from GitHub Actions
-using npm Trusted Publishing.
+using npm Trusted Publishing. `package.json` sets `pi.image` to
+`./assets/pie.png` for the gallery and `pi.changelogPath` to `./CHANGELOG.md`.
 
 ## Repository layout
 
@@ -29,6 +30,8 @@ Makefile                          `make dev-link` / `make release`
 README.md                         Package overview and extension links
 docs/raw-log.md                   raw-log usage and record format
 docs/file-lines.md                file-lines inline/overlay usage
+assets/pie.png                    Gallery preview image
+assets/pie.svg                    Source for the gallery image
 TODO.md                           Known gaps and remaining work
 CHANGELOG.md                      Release notes
 LICENSE                           MIT
@@ -150,8 +153,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `@earendil-works/pi-coding-agent` and `@earendil-works/pi-tui` in
   `peerDependencies` with `"*"` and in `devDependencies` for local types/tests.
 - Keep the `files` whitelist in `package.json` correct. It must include
-  `extensions`, `docs`, `README.md`, `LICENSE`, and `CHANGELOG.md`. Tests, CI,
-  TODO, and AGENTS are repo-only.
+  `extensions`, `docs`, `assets`, `README.md`, `LICENSE`, and `CHANGELOG.md`.
+  Tests, CI, TODO, and AGENTS are repo-only.
 - Keep `package.json` version and the git tag in sync. The publish workflow
   verifies this.
 - Never move or reuse a published tag. Bump the version instead.

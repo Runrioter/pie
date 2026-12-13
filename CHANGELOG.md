@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Add a gallery preview image and explicit `pi.changelogPath`.
+
 ## [0.4.0] - 2026-12-13
 
 - Show head/tail lines with an omission marker for larger inline ranges.
