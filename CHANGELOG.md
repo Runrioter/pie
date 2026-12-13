@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.1] - 2026-12-13
 
 - Add a gallery preview image and explicit `pi.changelogPath`.
 
