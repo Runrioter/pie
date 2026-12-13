@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.4.0] - 2026-12-13
 
 - Show head/tail lines with an omission marker for larger inline ranges.
 - Include the exact `/pie preview @file:range` command in the inline hint.
