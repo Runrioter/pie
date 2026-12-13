@@ -3,6 +3,7 @@
 ## [0.3.0] - 2026-12-12
 
 - Add TUI previews for `@file:12` and `@file:12-20`.
+- Add `/pie preview` for a scrollable right-side file preview overlay.
 - Replace deprecated Commander `addHelpCommand` usage.
 
 ## [0.2.0] - 2026-12-12

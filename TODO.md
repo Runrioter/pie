@@ -84,4 +84,5 @@ Priorities are suggestions, not commitments.
 - [x] Rename the global command to `/pie` and add Commander-based subcommands
 - [x] Add argument autocomplete for `/pie rawlog` subcommands and `--force`
 - [x] Add TUI previews for `@file:12` and `@file:12-20`
+- [x] Add `/pie preview` scrollable right-side overlay
 - [x] Add project-scope dev symlink (`make dev-link`)

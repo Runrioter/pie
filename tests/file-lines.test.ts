@@ -10,6 +10,7 @@ import {
 	parseFileLineToken,
 	resolvePreviewPath
 } from '../extensions/lib/file-lines-helpers.ts';
+import { openFilePreview, rememberPreview } from '../extensions/lib/file-lines-preview.ts';
 
 type Handler = (event: any, ctx: any) => unknown;
 
@@ -248,8 +249,72 @@ test('truncates long preview ranges', async () => {
 		const preview = widgets.at(-1);
 		assert.ok(preview);
 		assert.equal(preview[0], 'long.ts:1-30');
-		assert.equal(preview.length, 22);
-		assert.equal(preview.at(-1), '…');
+		assert.equal(preview.length, 10);
+		assert.equal(preview.at(-2), '…');
+		assert.equal(preview.at(-1), '/pie preview for full view');
+	} finally {
+		rmSync(cwd, { recursive: true, force: true });
+	}
+});
+
+test('opens a scrollable right-side preview overlay', async () => {
+	const cwd = mkdtempSync(join(tmpdir(), 'file-lines-overlay-'));
+	try {
+		const content = Array.from({ length: 100 }, (_, index) => `line${index + 1}`).join('\n');
+		writeFileSync(join(cwd, 'sample.ts'), `${content}\n`);
+
+		const notes: [string, string][] = [];
+		let captured: any;
+		const ctx = {
+			cwd,
+			mode: 'tui',
+			ui: {
+				notify(message: string, type = 'info') {
+					notes.push([type, message]);
+				},
+				async custom(factory: any, options: any) {
+					captured = { factory, options };
+					return undefined;
+				}
+			}
+		};
+
+		rememberPreview({ token: '@sample.ts:2-3', file: 'sample.ts', start: 2, end: 3 });
+		await openFilePreview(ctx as any);
+
+		assert.ok(captured);
+		assert.equal(captured.options.overlay, true);
+		assert.equal(captured.options.overlayOptions.anchor, 'right-center');
+
+		const tui = { terminal: { rows: 40 }, requestRender() {} };
+		const theme = { fg: (_color: string, text: string) => text };
+		let closed = false;
+		const component = captured.factory(tui, theme, {}, () => {
+			closed = true;
+		});
+		const rendered = component.render(80);
+		assert.ok(rendered.some((line: string) => line.includes('sample.ts:2-3')));
+		assert.ok(rendered.some((line: string) => line.includes('line2')));
+		assert.ok(rendered.some((line: string) => line.includes('line3')));
+		assert.ok(rendered.at(-1)?.includes('Esc close'));
+
+		component.handleInput('\x1b');
+		assert.equal(closed, true);
+
+		await openFilePreview(ctx as any, 'sample.ts:1-100');
+		const scrollable = captured.factory(tui, theme, {}, () => {});
+		const beforeScroll = scrollable.render(80);
+		assert.ok(beforeScroll.some((line: string) => line.includes('line1')));
+		scrollable.handleInput('j');
+		const afterScroll = scrollable.render(80);
+		assert.ok(!afterScroll.some((line: string) => line.includes('   1 | line1')));
+		assert.ok(afterScroll.some((line: string) => line.includes('line2')));
+
+		assert.equal(notes.length, 0);
+
+		const nonTui = { ...ctx, mode: 'print' };
+		await openFilePreview(nonTui as any);
+		assert.ok(notes.some(([type, message]) => type === 'error' && message.includes('interactive')));
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}

@@ -96,9 +96,15 @@ In the TUI, type `@path/to/file.ts:12` or `@path/to/file.ts:12-20` to preview
 those lines above the editor. Quoted paths with spaces are supported:
 `@"path with spaces.ts":12-20`.
 
+The inline preview is capped by Pi's 10-line widget limit. For a larger,
+scrollable view, run `/pie preview` after typing the token, or
+`/pie preview <file>[:start[-end]]` directly. The overlay opens on the right side
+and supports `↑/↓`, `PgUp/PgDn`, `Home/End`, and `Esc` to close.
+
 - The preview is local; the prompt still contains the `@...` token.
 - Only the TUI shows the preview; RPC/print modes do not.
-- Ranges are capped at 20 lines and long lines are truncated.
+- Inline previews show up to 8 content lines plus a hint.
+- The overlay can show up to 5000 lines with scrolling; long lines wrap.
 
 ## Security
 

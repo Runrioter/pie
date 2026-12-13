@@ -16,6 +16,7 @@ using npm Trusted Publishing.
 ```text
 extensions/raw-log.ts             Pi extension factory and runtime state
 extensions/file-lines.ts          TUI @file:line / @file:start-end preview
+extensions/lib/file-lines-preview.ts Scrollable overlay preview + shared readLines
 extensions/lib/raw-log-helpers.ts Pure helpers (redaction, serialization, etc.)
 extensions/lib/file-lines-helpers.ts Pure file-line parsing/formatting helpers
 tests/raw-log-helpers.test.ts     Helper unit tests
@@ -82,6 +83,7 @@ expects a file or package; use `pi --approve` or
 /pie rawlog status|path       Inspect state / locate the file
 /pie rawlog clean [--force]   Delete existing logs
 /pie rawlog help              Show rawlog help
+/pie preview [file[:range]]   Open a scrollable file preview
 ```
 
 Parsing uses `commander`. The command tree is built in `buildPieCommand`.
@@ -121,6 +123,11 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `session_start`. It parses `@file:12` / `@file:12-20`, reads only the requested
   lines, and shows a preview widget above the editor. The widget is cleared on
   input and session shutdown.
+- `extensions/lib/file-lines-preview.ts` owns the shared line reader and the
+  `/pie preview` overlay. The overlay uses `ctx.ui.custom({ overlay: true })`,
+  anchors on the right, wraps long lines, and scrolls with arrows/PgUp/PgDn.
+- Inline previews are limited by Pi's 10-line widget cap; the overlay can show up
+  to 5000 lines.
 - File-line preview is TUI-only; the prompt text is not rewritten. If the model
   should receive the lines, add an `input` transform separately.
 
@@ -131,8 +138,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   async write queue.
 - Do not log request headers. Response headers must go through `redactHeaders`.
 - Do not put host-provided packages in `dependencies`. Keep
-  `@earendil-works/pi-coding-agent` in `peerDependencies` with `"*"` and in
-  `devDependencies` for local types/tests.
+  `@earendil-works/pi-coding-agent` and `@earendil-works/pi-tui` in
+  `peerDependencies` with `"*"` and in `devDependencies` for local types/tests.
 - Keep the `files` whitelist in `package.json` correct. It must include
   `extensions`, `README.md`, `LICENSE`, and `CHANGELOG.md`. Tests, CI, TODO, and
   AGENTS are repo-only.
@@ -166,7 +173,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - Integration tests use a fake `pi`/`ctx` in `tests/raw-log.test.ts`.
   `ctx.isIdle`, `ctx.hasUI`, and `ui.confirm` are mutable for test scenarios.
 - File-line preview tests live in `tests/file-lines.test.ts`; they fake
-  `addAutocompleteProvider` and `setWidget` and use temporary files.
+  `addAutocompleteProvider`, `setWidget`, and `ui.custom`, and use temporary
+  files.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
   `format:check` on Node 22, 24, and 26.

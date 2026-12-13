@@ -34,6 +34,7 @@ import {
 	type ExtensionAPI,
 	type ExtensionContext
 } from '@earendil-works/pi-coding-agent';
+import { openFilePreview } from './lib/file-lines-preview.ts';
 import {
 	clone,
 	formatBytes,
@@ -78,6 +79,7 @@ interface PieHandlers {
 	status(): Promise<void> | void;
 	path(): Promise<void> | void;
 	clean(force: boolean): Promise<void> | void;
+	preview(target?: string): Promise<void> | void;
 	help(text: string): void;
 }
 
@@ -161,6 +163,16 @@ function buildPieCommand(handlers?: PieHandlers): Command {
 		});
 
 	program
+		.command('preview')
+		.description('Open a scrollable file preview')
+		.argument('[target]', 'file[:start[-end]]')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(async (target: string | undefined) => {
+			await handlers?.preview(target);
+		});
+
+	program
 		.command('help')
 		.description('Show pie help')
 		.helpOption(false)
@@ -173,6 +185,36 @@ function buildPieCommand(handlers?: PieHandlers): Command {
 }
 
 const completionProgram = buildPieCommand();
+
+function splitCommandArgs(input: string): string[] {
+	const args: string[] = [];
+	let current = '';
+	let quote: string | undefined;
+
+	for (const char of input) {
+		if (quote) {
+			current += char;
+			if (char === quote) quote = undefined;
+			continue;
+		}
+		if (char === '"' || char === "'") {
+			quote = char;
+			current += char;
+			continue;
+		}
+		if (/\s/.test(char)) {
+			if (current) {
+				args.push(current);
+				current = '';
+			}
+			continue;
+		}
+		current += char;
+	}
+
+	if (current) args.push(current);
+	return args;
+}
 
 function getPieCompletions(prefix: string): CompletionItem[] | null {
 	const trimmed = prefix.trim();
@@ -631,13 +673,14 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 		}
 
 		async function handlePieCommand(ctx: ExtensionContext, args: string) {
-			const argv = args.trim() ? args.trim().split(/\s+/) : [];
+			const argv = splitCommandArgs(args);
 			const program = buildPieCommand({
 				on: () => setLogging(ctx, true),
 				off: () => setLogging(ctx, false),
 				status: () => showStatus(ctx),
 				path: () => showPath(ctx),
 				clean: (force) => cleanLogs(ctx, force),
+				preview: (target) => openFilePreview(ctx, target),
 				help: (text) => ctx.ui.notify(text.trimEnd(), 'info')
 			});
 			try {
@@ -666,7 +709,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 		});
 
 		pi.registerCommand('pie', {
-			description: 'Pi extensions: raw-log logging (on/off/status/path/clean)',
+			description: 'Pi extensions: raw-log logging and file previews',
 			getArgumentCompletions: getPieCompletions,
 			handler: async (args, ctx) => {
 				await handlePieCommand(ctx, args);

@@ -1,41 +1,14 @@
-import { createReadStream } from 'node:fs';
-import { createInterface } from 'node:readline';
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import {
 	formatPreviewLines,
 	parseFileLineToken,
 	resolvePreviewPath
 } from './lib/file-lines-helpers.ts';
+import { readLines, rememberPreview } from './lib/file-lines-preview.ts';
 
 const PREVIEW_WIDGET_KEY = 'pie-file-preview';
-const MAX_PREVIEW_LINES = 20;
+const MAX_INLINE_PREVIEW_LINES = 8;
 const MAX_LINE_LENGTH = 200;
-
-async function readLines(
-	filePath: string,
-	start: number,
-	end: number,
-	signal?: AbortSignal
-): Promise<string[]> {
-	const stream = createReadStream(filePath, { encoding: 'utf8', signal });
-	const reader = createInterface({ input: stream, crlfDelay: Infinity });
-	const lines: string[] = [];
-	let lineNo = 0;
-
-	try {
-		for await (const line of reader) {
-			lineNo += 1;
-			if (lineNo < start) continue;
-			if (lineNo > end) break;
-			lines.push(line);
-		}
-	} finally {
-		reader.close();
-		stream.destroy();
-	}
-
-	return lines;
-}
 
 function clearPreview(ctx: ExtensionContext) {
 	ctx.ui.setWidget(PREVIEW_WIDGET_KEY, undefined);
@@ -62,7 +35,7 @@ export default function (pi: ExtensionAPI) {
 				if (options.signal.aborted) return null;
 
 				const filePath = resolvePreviewPath(ctx.cwd, token.file);
-				const previewEnd = Math.min(token.end, token.start + MAX_PREVIEW_LINES - 1);
+				const previewEnd = Math.min(token.end, token.start + MAX_INLINE_PREVIEW_LINES - 1);
 
 				let preview: string[];
 				try {
@@ -91,11 +64,18 @@ export default function (pi: ExtensionAPI) {
 				}`;
 				const previewLines = formatPreviewLines(preview, token.start, MAX_LINE_LENGTH);
 				const filledWindow = preview.length === previewEnd - token.start + 1;
-				if (token.end > previewEnd && filledWindow) previewLines.push('…');
+				const truncated = token.end > previewEnd && filledWindow;
+				const content = truncated
+					? previewLines.slice(0, MAX_INLINE_PREVIEW_LINES - 1)
+					: previewLines.slice(0, MAX_INLINE_PREVIEW_LINES);
+				const widgetLines = [header, ...content];
+				if (truncated) widgetLines.push('…');
+				widgetLines.push('/pie preview for full view');
 
-				ctx.ui.setWidget(PREVIEW_WIDGET_KEY, [header, ...previewLines], {
+				ctx.ui.setWidget(PREVIEW_WIDGET_KEY, widgetLines, {
 					placement: 'aboveEditor'
 				});
+				rememberPreview(token);
 
 				return {
 					prefix: token.token,

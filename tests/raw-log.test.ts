@@ -55,6 +55,7 @@ function setup(cwd: string) {
 	};
 	const ctx = {
 		cwd,
+		mode: 'tui',
 		model: { provider: 'anthropic', api: 'anthropic-messages', id: 'claude-test' },
 		thinkingLevel: 'high',
 		isIdle: () => false,
@@ -303,6 +304,11 @@ test('routes pie subcommands and help', async () => {
 				([type, message]) => type === 'error' && message.includes('unknown rawlog subcommand')
 			)
 		);
+
+		await command('preview');
+		assert.ok(
+			notes.some(([type, message]) => type === 'warning' && message.includes('Type @file:line'))
+		);
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}
@@ -316,7 +322,7 @@ test('completes pie subcommands and options', async () => {
 
 		assert.deepEqual(
 			(await completions(''))?.map((item) => item.value),
-			['rawlog', 'help']
+			['rawlog', 'preview', 'help']
 		);
 		assert.deepEqual(
 			(await completions('rawlog '))?.map((item) => item.value),

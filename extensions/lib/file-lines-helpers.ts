@@ -6,6 +6,7 @@ export type FileLineToken = {
 	file: string;
 	start: number;
 	end: number;
+	fullFile?: boolean;
 };
 
 const QUOTED_TOKEN_RE = /(?:^|\s)@"([^"]+)":(\d+)(?:-(\d*))?$/;
