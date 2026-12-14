@@ -168,9 +168,9 @@ export class PieStatusWidget implements Component {
 		const piePlain = 'pie > ';
 		const rawPlain = `raw-log ${rawStatus} `;
 		const basePlain: Record<Category, string> = {
-			ext: `ext: ${counts.extensions} `,
-			skill: `skill: ${counts.skills} `,
-			mcp: `mcp: ${counts.mcp}`
+			ext: ` ext: ${counts.extensions} `,
+			skill: ` skill: ${counts.skills} `,
+			mcp: ` mcp: ${counts.mcp}`
 		};
 
 		const pieStyled = this.theme.bg(
