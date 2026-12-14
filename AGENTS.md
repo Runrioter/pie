@@ -18,11 +18,13 @@ using npm Trusted Publishing. `package.json` sets `pi.image` to
 extensions/raw-log.ts             Pi extension factory and runtime state
 extensions/file-lines.ts          TUI @file:line / @file:start-end preview
 extensions/lib/file-lines-preview.ts Scrollable overlay preview + shared readLines
+extensions/lib/pie-status-widget.ts Clickable status chips + details overlay
 extensions/lib/raw-log-helpers.ts Pure helpers (redaction, serialization, etc.)
 extensions/lib/file-lines-helpers.ts Pure file-line parsing/formatting helpers
 tests/raw-log-helpers.test.ts     Helper unit tests
 tests/raw-log.test.ts             Fake pi/ctx integration tests
 tests/file-lines.test.ts          File-line preview tests
+tests/pie-status.test.ts          Status chip and count tests
 .github/workflows/ci.yml          CI on Node 22, 24, and 26
 .github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
 .github/dependabot.yml            npm and GitHub Actions updates
@@ -31,6 +33,7 @@ Makefile                          `make dev-link` / `make release`
 README.md                         Package overview and extension links
 docs/raw-log.md                   raw-log usage and record format
 docs/file-lines.md                file-lines inline/overlay usage
+docs/status-chips.md              status chip usage and counts
 assets/pie.png                    Gallery preview image
 assets/pie.svg                    Source for the gallery image
 TODO.md                           Known gaps and remaining work
@@ -143,6 +146,15 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - Inline previews do not rewrite the prompt. The overlay applies the selected
   range to the editor token on `Enter`. If the model should receive the lines,
   add an `input` transform separately.
+- `extensions/lib/pie-status-widget.ts` registers a clickable status widget with
+  `ctx.ui.setWidget(..., { placement: "belowEditor" })` in `session_start`. It
+  shows `pie`, raw-log state, and loaded extension/skill/MCP counts. Clicking a
+  chip opens a details overlay via `ctx.ui.custom({ overlay: true })`. Mouse
+  clicks require fullscreen mode; the default footer is left intact.
+- Counts are best-effort: extensions come from extension commands, tools, MCP
+  registrations, plus the bundled `file-lines` extension; skills come from
+  `skill:` commands; MCP servers come from registrations and `mcp__<server>__`
+  tool names.
 
 ## Invariants and gotchas
 
@@ -188,6 +200,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - File-line preview tests live in `tests/file-lines.test.ts`; they fake
   `addAutocompleteProvider`, `setWidget`, and `ui.custom`, cover selection
   editing/editor token updates, and use temporary files.
+- Status chip tests live in `tests/pie-status.test.ts`; they cover resource
+  counts, chip rendering, and click-to-overlay behavior.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
   `format:check` on Node 22, 24, and 26.

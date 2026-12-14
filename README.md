@@ -41,6 +41,19 @@ Run `/pie preview` for a full-file, scrollable overlay with editable selection.
 
 [Full file-lines documentation](docs/file-lines.md)
 
+## Status chips
+
+A clickable status line appears below the editor:
+
+```text
+pie   raw-log ON                         ext 2 · skill 3 · mcp 1
+```
+
+Click a chip for details. The default footer is left intact. Click handling
+requires fullscreen mode.
+
+[Full status chips documentation](docs/status-chips.md)
+
 ## Security
 
 Logs contain the full conversation. Add `.pi/logs/` to the host project's

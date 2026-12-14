@@ -36,6 +36,11 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { openFilePreview } from './lib/file-lines-preview.ts';
 import {
+	collectLoadedCounts,
+	PIE_STATUS_WIDGET_KEY,
+	PieStatusWidget
+} from './lib/pie-status-widget.ts';
+import {
 	clone,
 	formatBytes,
 	formatLogFileName,
@@ -328,12 +333,39 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 		let part = 0;
 		let pendingBytes = 0;
 		let pendingRecords = 0;
+		let requestStatusRender: (() => void) | undefined;
+
+		function refreshStatusWidget() {
+			requestStatusRender?.();
+		}
+
+		function registerStatusWidget(ctx: ExtensionContext) {
+			if (ctx.mode !== 'tui') {
+				requestStatusRender = undefined;
+				return;
+			}
+			ctx.ui.setWidget(
+				PIE_STATUS_WIDGET_KEY,
+				(tui, theme) => {
+					requestStatusRender = () => tui.requestRender();
+					return new PieStatusWidget(
+						tui,
+						theme,
+						ctx,
+						() => ({ enabled, broken, logFile, logDir, sessionId }),
+						() => collectLoadedCounts(pi)
+					);
+				},
+				{ placement: 'belowEditor' }
+			);
+		}
 
 		function markBroken(ctx: ExtensionContext, error: unknown) {
 			if (broken) return;
 			broken = true;
 			enabled = false;
 			ctx.ui.setStatus(STATUS_KEY, 'raw-log ERROR');
+			refreshStatusWidget();
 			ctx.ui.notify(`raw-log: write failed — ${String(error)}`, 'error');
 		}
 
@@ -358,6 +390,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			warmStreamMeta = undefined;
 			generation += 1;
 			ctx.ui.setStatus(STATUS_KEY, undefined);
+			refreshStatusWidget();
 		}
 
 		function sessionRecord(ctx: ExtensionContext, reason: string, part = 0): LogRecord {
@@ -520,13 +553,18 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			if (!(await ensureLogFile(ctx))) {
 				enabled = false;
 				ctx.ui.setStatus(STATUS_KEY, undefined);
+				refreshStatusWidget();
 				return;
 			}
 			enabled = true;
 			write(ctx, sessionRecord(ctx, reason ?? 'manual'));
 			await writeChain;
-			if (!enabled) return;
+			if (!enabled) {
+				refreshStatusWidget();
+				return;
+			}
 			ctx.ui.setStatus(STATUS_KEY, 'raw-log ON');
+			refreshStatusWidget();
 			ctx.ui.notify(`raw-log: writing to ${logFile}`, 'info');
 		}
 
@@ -545,6 +583,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			broken = false;
 			generation += 1;
 			ctx.ui.setStatus(STATUS_KEY, undefined);
+			refreshStatusWidget();
 			ctx.ui.notify(`raw-log: stopped${logFile ? ` (${logFile})` : ''}`, 'info');
 		}
 
@@ -717,6 +756,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 		});
 
 		pi.on('session_start', async (event, ctx) => {
+			requestStatusRender = undefined;
 			await writeChain;
 			generation += 1;
 			sessionId = ctx.sessionManager.getSessionId();
@@ -739,6 +779,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			broken = false;
 			if (enabled || pi.getFlag('pie-rawlog') === true) await enable(ctx, event.reason);
 			else ctx.ui.setStatus(STATUS_KEY, undefined);
+			registerStatusWidget(ctx);
 		});
 
 		pi.on('before_provider_request', (event, ctx) => {
@@ -841,7 +882,13 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			if (enabled) flushAllStreams(ctx);
 		});
 
+		pi.on('mcp_servers_change', () => {
+			refreshStatusWidget();
+		});
+
 		pi.on('session_shutdown', async (event, ctx) => {
+			if (ctx.mode === 'tui') ctx.ui.setWidget(PIE_STATUS_WIDGET_KEY, undefined);
+			requestStatusRender = undefined;
 			if (enabled) {
 				flushAllStreams(ctx);
 				write(ctx, {

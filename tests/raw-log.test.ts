@@ -70,7 +70,8 @@ function setup(cwd: string) {
 			},
 			setStatus(key: string, text: string | undefined) {
 				statuses.push([key, text]);
-			}
+			},
+			setWidget(_key: string, _content: unknown) {}
 		}
 	};
 	const emit = async (name: string, event: any) => {

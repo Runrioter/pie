@@ -89,3 +89,4 @@ Priorities are suggestions, not commitments.
 - [x] Split per-extension usage into `docs/raw-log.md` and `docs/file-lines.md`
 - [x] Add gallery preview image and explicit `pi.changelogPath`
 - [x] Automate changelog generation with `commit-and-tag-version`
+- [x] Add clickable status chips with details overlays
