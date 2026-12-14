@@ -92,7 +92,7 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	const rendered = widget.render(120);
 	assert.equal(rendered.length, 1);
 	const line = rendered[0];
-	assert.ok(line.startsWith('pie raw-log ON'));
+	assert.ok(line.startsWith('pie > raw-log ON'));
 	assert.ok(line.endsWith('ext: 2 skill: 3 mcp: 1'));
 	assert.equal(line[0], 'p');
 	assert.equal(line.at(-1), '1');

@@ -46,7 +46,7 @@ Run `/pie preview` for a full-file, scrollable overlay with editable selection.
 A clickable status line appears below the editor:
 
 ```text
-pie raw-log ON                         ext: 2 skill: 3 mcp: 1
+pie > raw-log ON                       ext: 2 skill: 3 mcp: 1
 ```
 
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.

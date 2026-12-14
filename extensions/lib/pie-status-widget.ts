@@ -165,7 +165,7 @@ export class PieStatusWidget implements Component {
 				: 'dim';
 
 		const contentWidth = Math.max(1, width);
-		const piePlain = 'pie ';
+		const piePlain = 'pie > ';
 		const rawPlain = `raw-log ${rawStatus} `;
 		const basePlain: Record<Category, string> = {
 			ext: `ext: ${counts.extensions} `,

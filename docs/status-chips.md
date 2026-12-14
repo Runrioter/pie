@@ -4,7 +4,7 @@ A clickable status line shown below the editor. Part of
 [`@megorich/pie`](../README.md).
 
 ```text
-pie raw-log ON                         ext: 2 skill: 3 mcp: 1
+pie > raw-log ON                       ext: 2 skill: 3 mcp: 1
 ```
 
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
