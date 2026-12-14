@@ -50,9 +50,9 @@
   </g>
 
   <!-- title -->
-  <text x="92" y="268" class="sans text" font-size="150" font-weight="750" letter-spacing="-7">pie</text>
+  <text x="210" y="174" class="sans text" font-size="110" font-weight="750" letter-spacing="-5">pie</text>
   <text x="98" y="318" class="sans muted" font-size="34" font-weight="500" letter-spacing="0.5">Pi extensions by megorich</text>
-  <text x="98" y="365" class="sans dim" font-size="24">raw model I/O logging · file line previews</text>
+  <text x="98" y="365" class="sans dim" font-size="24">raw logging · file previews · status chips</text>
 
   <!-- feature pills -->
   <g transform="translate(98 410)">
@@ -80,7 +80,21 @@
   <!-- terminal content -->
   <text x="664" y="186" class="mono muted" font-size="19">$ pi --pie-rawlog</text>
   <text x="664" y="218" class="mono text" font-size="19">/pie rawlog status</text>
-  <text x="664" y="250" class="mono" font-size="19" fill="#2dd4bf">raw-log ON</text>
+  <!-- status line -->
+  <rect x="732" y="236" width="350" height="30" fill="#151b2a"/>
+  <text x="664" y="256" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="18">🥧</text>
+  <text x="696" y="256" class="mono" font-size="16" font-weight="700" fill="#c084fc">pie</text>
+
+  <rect x="732" y="236" width="102" height="30" fill="#1f3d33"/>
+  <text x="740" y="256" class="mono" font-size="15" fill="#d1fae5">raw-log ✔</text>
+
+  <rect x="850" y="236" width="72" height="30" fill="#3a2226"/>
+  <text x="858" y="256" class="mono" font-size="15" fill="#fecaca">ext: 2</text>
+  <rect x="922" y="236" width="90" height="30" fill="#3a3520"/>
+  <text x="930" y="256" class="mono" font-size="15" fill="#fde68a">skill: 3</text>
+  <rect x="1012" y="236" width="70" height="30" fill="#1f3d33"/>
+  <text x="1020" y="256" class="mono" font-size="15" fill="#d1fae5">mcp: 1</text>
+
   <text x="664" y="282" class="mono dim" font-size="18">.pi/logs/raw/2026-…-part1.jsonl</text>
 
   <line x1="664" y1="310" x2="1082" y2="310" stroke="#232b45" stroke-width="1"/>
