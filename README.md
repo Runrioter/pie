@@ -46,22 +46,23 @@ Run `/pie preview` for a full-file, scrollable overlay with editable selection.
 A clickable status line appears below the editor:
 
 ```text
-pie > raw-log ON                       ext: 2 skill: 3 mcp: 1
+🥧 pie  raw-log ✔                    ext: 2 skill: 3 mcp: 1
 ```
 
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
 The widget is a single line with no extra blank lines or outer padding.
 
 - `pie`: open package details; the chip text is bold.
-- `raw-log`: toggle logging on/off; `ERROR` retries.
+- `raw-log`: toggle logging on/off. `✔` means ON (green), `✘` means OFF
+  (red), and `⚠` means ERROR (red).
 - `ext`, `skill`, `mcp`: expand their names horizontally inline. Click the chip
   again or the expanded names to collapse. Names are shown as `(name, name)` or
   `(none)`. Use `‹`/`›` to scroll long lists.
 - The ext/skill/mcp chips use red/yellow/green theme backgrounds. `pie` has no
-  chip background; `raw-log OFF` uses the bar's default `toolPendingBg`;
-  `raw-log ON/ERROR` uses `selectedBg`. The middle gap also uses `toolPendingBg`
-  so the rest of the bar reads as one surface. The bar spans the full terminal
-  width with no outer padding.
+  chip background; `raw-log ✔` uses `toolSuccessBg`, while `raw-log ✘` and
+  `raw-log ⚠` use `toolErrorBg`. The middle gap uses `toolPendingBg` so the rest
+  of the bar reads as one surface. The bar spans the full terminal width with no
+  outer padding.
 - Names are display-only. The default footer is left intact; raw-log state is
   shown only in the chip, not duplicated in the footer.
 

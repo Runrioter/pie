@@ -157,16 +157,10 @@ export class PieStatusWidget implements Component {
 	render(width: number): string[] {
 		const state = this.getState();
 		const counts = this.getCounts();
-		const rawStatus = state.broken ? 'ERROR' : state.enabled ? 'ON' : 'OFF';
-		const rawColor: 'error' | 'success' | 'dim' = state.broken
-			? 'error'
-			: state.enabled
-				? 'success'
-				: 'dim';
-
 		const contentWidth = Math.max(1, width);
-		const piePlain = 'pie > ';
-		const rawPlain = `raw-log ${rawStatus} `;
+		const piePlain = '🥧 pie ';
+		const rawPlain = state.broken ? ' raw-log ⚠ ' : state.enabled ? ' raw-log ✔ ' : ' raw-log ✘ ';
+		const rawBackground = state.enabled && !state.broken ? 'toolSuccessBg' : 'toolErrorBg';
 		const basePlain: Record<Category, string> = {
 			ext: ` ext: ${counts.extensions} `,
 			skill: ` skill: ${counts.skills} `,
@@ -175,10 +169,7 @@ export class PieStatusWidget implements Component {
 
 		const statusBg = 'toolPendingBg';
 		const pieStyled = this.theme.bold(this.theme.fg('accent', piePlain));
-		const rawStyled =
-			state.enabled || state.broken
-				? this.theme.bg('selectedBg', this.theme.fg(rawColor, rawPlain))
-				: this.theme.bg(statusBg, this.theme.fg(rawColor, rawPlain));
+		const rawStyled = this.theme.bg(rawBackground, this.theme.fg('text', rawPlain));
 
 		this.ranges = [];
 		this.maxScroll = 0;

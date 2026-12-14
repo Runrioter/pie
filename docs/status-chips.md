@@ -4,7 +4,7 @@ A clickable status line shown below the editor. Part of
 [`@megorich/pie`](../README.md).
 
 ```text
-pie > raw-log ON                       ext: 2 skill: 3 mcp: 1
+🥧 pie  raw-log ✔                    ext: 2 skill: 3 mcp: 1
 ```
 
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
@@ -15,13 +15,13 @@ padding or blank lines; the bar spans the full terminal width.
 
 ## Chips
 
-| chip                   | meaning                                    |
-| ---------------------- | ------------------------------------------ |
-| `pie`                  | Pie package information (bold, no chip bg) |
-| `raw-log ON/OFF/ERROR` | Current raw-log state (OFF uses bar bg)    |
-| `ext: N`               | Loaded extension count (red background)    |
-| `skill: N`             | Loaded skill count (yellow background)     |
-| `mcp: N`               | Loaded MCP server count (green background) |
+| chip                | meaning                                    |
+| ------------------- | ------------------------------------------ |
+| `pie`               | Pie package information (bold, no chip bg) |
+| `raw-log ✔ / ✘ / ⚠` | ON (green) / OFF (red) / ERROR (red)       |
+| `ext: N`            | Loaded extension count (red background)    |
+| `skill: N`          | Loaded skill count (yellow background)     |
+| `mcp: N`            | Loaded MCP server count (green background) |
 
 ## Interactions
 
@@ -49,6 +49,6 @@ padding or blank lines; the bar spans the full terminal width.
     tool names.
 - Colors come from the active theme: `toolErrorBg`, `searchMatchBg`,
   `toolSuccessBg`, and `toolPendingBg` for the bar background. `pie` has no chip
-  background; `raw-log OFF` uses `toolPendingBg`; `raw-log ON/ERROR` uses
-  `selectedBg`; no colors are hard-coded.
+  background; `raw-log ✔` uses `toolSuccessBg`; `raw-log ✘` and `raw-log ⚠` use
+  `toolErrorBg`; no colors are hard-coded.
 - The widget is cleared on session shutdown and recreated on session start.

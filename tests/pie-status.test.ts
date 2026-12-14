@@ -92,13 +92,13 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	const rendered = widget.render(120);
 	assert.equal(rendered.length, 1);
 	const line = rendered[0];
-	assert.ok(line.startsWith('pie > raw-log ON'));
+	assert.ok(line.startsWith('🥧 pie  raw-log ✔'));
 	assert.ok(line.endsWith(' ext: 2  skill: 3  mcp: 1'));
-	assert.equal(line[0], 'p');
+	assert.equal(Array.from(line)[0], '🥧');
 	assert.equal(line.at(-1), '1');
-	assert.ok(line.indexOf('ext: 2') > line.indexOf('raw-log ON') + 'raw-log ON'.length + 5);
+	assert.ok(line.indexOf('ext: 2') > line.indexOf('raw-log ✔') + 'raw-log ✔'.length + 5);
 	assert.ok(backgrounds.some(({ color }) => color === 'toolPendingBg'));
-	assert.ok(!backgrounds.some(({ text }) => text.includes('pie >')));
+	assert.ok(!backgrounds.some(({ text }) => text.includes('🥧')));
 
 	const click = (x: number, y = 0) => {
 		widget.render(120);
@@ -133,7 +133,7 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 
 	// raw-log toggles instead of opening an overlay
 	captured = undefined;
-	clickText('raw-log ON');
+	clickText('raw-log ✔');
 	await new Promise((resolve) => setImmediate(resolve));
 	assert.equal(toggled, 1);
 	assert.equal(captured, undefined);
@@ -172,6 +172,55 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	const emptyLine = widget.render(120)[0];
 	assert.ok(emptyLine.includes('skill: 0 (none)'));
 	assert.ok(!emptyLine.includes('((none))'));
+});
+
+test('PieStatusWidget renders raw-log symbols and backgrounds', () => {
+	const tui = { terminal: { rows: 40 }, requestRender() {} } as any;
+	const calls: { color: string; text: string }[] = [];
+	const theme = {
+		fg: (_color: string, text: string) => text,
+		bg: (color: string, text: string) => {
+			calls.push({ color, text });
+			return text;
+		},
+		bold: (text: string) => text
+	} as any;
+	const ctx = { ui: { async custom() {} } } as unknown as ExtensionContext;
+	const counts: LoadedCounts = {
+		extensions: 0,
+		skills: 0,
+		mcp: 0,
+		extensionPaths: [],
+		skillNames: [],
+		mcpNames: []
+	};
+	const state: PieStatusState = { enabled: true, broken: false, sessionId: 'session-1' };
+	const widget = new PieStatusWidget(
+		tui,
+		theme,
+		ctx,
+		() => state,
+		() => counts,
+		() => {}
+	);
+
+	let line = widget.render(80)[0];
+	assert.ok(line.includes(' raw-log ✔ '));
+	assert.ok(
+		calls.some(({ color, text }) => color === 'toolSuccessBg' && text.includes('raw-log ✔'))
+	);
+
+	state.enabled = false;
+	calls.length = 0;
+	line = widget.render(80)[0];
+	assert.ok(line.includes(' raw-log ✘ '));
+	assert.ok(calls.some(({ color, text }) => color === 'toolErrorBg' && text.includes('raw-log ✘')));
+
+	state.broken = true;
+	calls.length = 0;
+	line = widget.render(80)[0];
+	assert.ok(line.includes(' raw-log ⚠ '));
+	assert.ok(calls.some(({ color, text }) => color === 'toolErrorBg' && text.includes('raw-log ⚠')));
 });
 
 test('PieStatusWidget scrolls a long inline list horizontally', () => {
@@ -233,7 +282,7 @@ test('PieStatusWidget scrolls a long inline list horizontally', () => {
 		});
 	};
 
-	// Expand ext. The base line is right-aligned: " pie raw-log OFF ... ext: 6 skill: 0 mcp: 0 ".
+	// Expand ext. The base line is right-aligned: "🥧 pie  raw-log ✘ ... ext: 6 skill: 0 mcp: 0".
 	const base = widget.render(60)[0];
 	assert.ok(backgrounds.includes('toolPendingBg'));
 	assert.ok(!backgrounds.includes('selectedBg'));

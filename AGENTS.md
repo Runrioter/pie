@@ -67,6 +67,13 @@ npm publish --dry-run                  # optional; do not publish locally
 Do not run `npm publish` locally. Publish by pushing a `v*` tag; GitHub Actions
 does the rest.
 
+## Agent workflow
+
+- After code changes, run `npm run check`, `npm test`, and
+  `npm run format:check`.
+- Do not commit or push automatically. Show the diff/summary and wait for the
+  user's explicit confirmation before running `git commit` or `git push`.
+
 ## Local project-scope testing
 
 Create a project-local symlink so Pi auto-discovers both extensions:
@@ -116,7 +123,7 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   prevents stale writes from a previous session from affecting the current one.
 - `pendingBytes` / `pendingRecords` cap the queue. `withTimeout` bounds each
   write. Failures call `markBroken`, which stops logging and marks the status
-  chip `raw-log ERROR`.
+  chip `raw-log ⚠`.
 - Rotation uses `shouldRotate` and `formatLogFileName(..., part)`. Rotated files
   start with a `session` record whose `reason` is `rotation`.
 - Oversized records are replaced with a small record containing `truncated`,
@@ -148,12 +155,12 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   add an `input` transform separately.
 - `extensions/lib/pie-status-widget.ts` registers a clickable status widget with
   `ctx.ui.setWidget(..., { placement: "belowEditor" })` in `session_start`. It
-  shows a bold `pie` chip, raw-log state, and `ext: N`/`skill: N`/`mcp: N` chips. The left
+  shows a bold `🥧 pie` chip, raw-log state, and `ext: N`/`skill: N`/`mcp: N` chips. The left
   group is `pie` + `raw-log`; `ext`/`skill`/`mcp` are right-aligned. Chips within
   each group are adjacent with no gaps; ext/skill/mcp use
   `toolErrorBg`/`searchMatchBg`/`toolSuccessBg`. `pie` has no chip background;
-  `raw-log OFF` uses the bar background `toolPendingBg`; `raw-log ON/ERROR` uses
-  `selectedBg`; the middle gap uses `toolPendingBg`. Clicking `raw-log` toggles logging; clicking
+  `raw-log ✔` uses `toolSuccessBg`; `raw-log ✘` and `raw-log ⚠` use
+  `toolErrorBg`; the middle gap uses `toolPendingBg`. Clicking `raw-log` toggles logging; clicking
   `ext`/`skill`/`mcp` expands names horizontally inline as `(name, name)` or
   `(none)` with `‹`/`›` scrolling. Clicking the expanded names collapses the
   chip; names are otherwise display-only. Clicking `pie` opens
