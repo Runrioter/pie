@@ -166,12 +166,12 @@ export class PieStatusWidget implements Component {
 				: 'dim';
 
 		const contentWidth = Math.max(1, width - STATUS_PADDING_X * 2);
-		const piePlain = ' pie ';
+		const piePlain = 'pie ';
 		const rawPlain = `raw-log ${rawStatus} `;
 		const basePlain: Record<Category, string> = {
 			ext: `ext: ${counts.extensions} `,
 			skill: `skill: ${counts.skills} `,
-			mcp: `mcp: ${counts.mcp} `
+			mcp: `mcp: ${counts.mcp}`
 		};
 
 		const pieStyled = this.theme.bg('selectedBg', this.theme.fg('accent', piePlain));
@@ -202,7 +202,7 @@ export class PieStatusWidget implements Component {
 
 		const order: Category[] = ['ext', 'skill', 'mcp'];
 		for (const key of order) {
-			const label = basePlain[key];
+			const label = key === this.expanded && key === 'mcp' ? `${basePlain[key]} ` : basePlain[key];
 			if (key !== this.expanded) {
 				const background = this.backgroundFor(key);
 				addRight(key, label, this.theme.bg(background, this.theme.fg('text', label)));
@@ -232,8 +232,16 @@ export class PieStatusWidget implements Component {
 
 			addRight(key, label, style(label));
 			if (hasLeft) addRight(`${key}-left`, '‹ ', style('‹ '));
-			addRight(`${key}-names`, `${namesContent} `, style(`${namesContent} `));
-			if (hasRight) addRight(`${key}-right`, '› ', style('› '));
+			const namesTrailing = key === 'mcp' && !hasRight ? '' : ' ';
+			addRight(
+				`${key}-names`,
+				`${namesContent}${namesTrailing}`,
+				style(`${namesContent}${namesTrailing}`)
+			);
+			if (hasRight) {
+				const arrow = key === 'mcp' ? '›' : '› ';
+				addRight(`${key}-right`, arrow, style(arrow));
+			}
 		}
 
 		const rightWidth = visibleWidth(rightPlain);
@@ -288,6 +296,12 @@ export class PieStatusWidget implements Component {
 		}
 		if (hit.key === 'ext' || hit.key === 'skill' || hit.key === 'mcp') {
 			this.expanded = this.expanded === hit.key ? undefined : hit.key;
+			this.scrollOffset = 0;
+			this.tui.requestRender();
+			return { handled: true };
+		}
+		if (hit.key.endsWith('-names')) {
+			this.expanded = undefined;
 			this.scrollOffset = 0;
 			this.tui.requestRender();
 			return { handled: true };

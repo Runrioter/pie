@@ -54,9 +54,9 @@ The widget is a single line with no extra blank lines or outer padding.
 
 - `pie`: open package details.
 - `raw-log`: toggle logging on/off; `ERROR` retries.
-- `ext`, `skill`, `mcp`: expand their names horizontally inline; click again to
-  collapse. Names are shown as `(name, name)` or `(none)`. Use `‹`/`›` to scroll
-  long lists.
+- `ext`, `skill`, `mcp`: expand their names horizontally inline. Click the chip
+  again or the expanded names to collapse. Names are shown as `(name, name)` or
+  `(none)`. Use `‹`/`›` to scroll long lists.
 - The ext/skill/mcp chips use red/yellow/green theme backgrounds; the middle gap
   uses a neutral theme background so the bar reads as one surface. The bar leaves
   one column of unstyled padding on each side, matching the divider above it.

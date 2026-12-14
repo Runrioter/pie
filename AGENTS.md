@@ -154,7 +154,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `toolErrorBg`/`searchMatchBg`/`toolSuccessBg`, and the middle gap uses
   `toolPendingBg`. Clicking `raw-log` toggles logging; clicking
   `ext`/`skill`/`mcp` expands names horizontally inline as `(name, name)` or
-  `(none)` with `‹`/`›` scrolling. Names are display-only. Clicking `pie` opens
+  `(none)` with `‹`/`›` scrolling. Clicking the expanded names collapses the
+  chip; names are otherwise display-only. Clicking `pie` opens
   a details overlay via `ctx.ui.custom({ overlay: true })`. The widget is a
   single line with one column of unstyled left/right padding and no blank lines.
   Mouse clicks require fullscreen mode; the default footer is left intact.

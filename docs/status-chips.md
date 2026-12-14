@@ -31,7 +31,7 @@ are no extra blank lines.
 - Click `ext`, `skill`, or `mcp` to expand its names horizontally in the same
   line. Names are wrapped in parentheses and comma-separated, for example
   `ext: 2 (raw-log.ts, file-lines.ts)`; empty lists show `(none)`. Click the same
-  chip again to collapse it.
+  chip again or click the expanded names to collapse it.
 - When a list is wider than the available space, use the `‹` / `›` arrows or the
   mouse wheel over the expanded chip to scroll horizontally.
 - Names are display-only; they do not toggle loading.

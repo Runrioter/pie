@@ -91,8 +91,8 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	const rendered = widget.render(120);
 	assert.equal(rendered.length, 1);
 	const line = rendered[0];
-	assert.ok(line.startsWith('  pie raw-log ON'));
-	assert.ok(line.endsWith('ext: 2 skill: 3 mcp: 1  '));
+	assert.ok(line.startsWith(' pie raw-log ON'));
+	assert.ok(line.endsWith('ext: 2 skill: 3 mcp: 1 '));
 	assert.ok(line.indexOf('ext: 2') > line.indexOf('raw-log ON') + 'raw-log ON'.length + 5);
 	assert.ok(backgrounds.includes('toolPendingBg'));
 
@@ -140,6 +140,13 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	assert.ok(expanded.includes('(raw-log.ts, file-lines.ts)'));
 	assert.equal(captured, undefined);
 
+	// clicking the expanded content also collapses it
+	clickText('raw-log.ts');
+	expanded = widget.render(120)[0];
+	assert.ok(!expanded.includes('raw-log.ts'));
+
+	// the chip label still toggles too
+	clickText('ext: 2');
 	clickText('ext: 2');
 	expanded = widget.render(120)[0];
 	assert.ok(!expanded.includes('raw-log.ts'));
@@ -150,7 +157,9 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	assert.ok(widget.render(120)[0].includes('foo'));
 	clickText('skill: 3');
 	clickText('mcp: 1');
-	assert.ok(widget.render(120)[0].includes('jira'));
+	assert.ok(widget.render(120)[0].includes('mcp: 1 (jira)'));
+	clickText('jira');
+	assert.ok(!widget.render(120)[0].includes('jira'));
 
 	// empty lists render as (none)
 	counts.skills = 0;
