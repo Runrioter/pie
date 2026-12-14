@@ -10,8 +10,9 @@ A clickable status line shown below the editor. Part of
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
 Chips within each group are adjacent with no gaps. The space between the two
 groups flexes with the terminal width and uses the `toolPendingBg` theme token,
-so the whole bar reads as one surface. The widget is a single line with no extra
-blank lines or outer padding.
+so the whole bar reads as one surface. The widget is a single line with one
+column of unstyled padding on each side, matching the divider above it; there
+are no extra blank lines.
 
 ## Chips
 

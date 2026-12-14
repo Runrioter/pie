@@ -58,7 +58,8 @@ The widget is a single line with no extra blank lines or outer padding.
   collapse. Names are shown as `(name, name)` or `(none)`. Use `‹`/`›` to scroll
   long lists.
 - The ext/skill/mcp chips use red/yellow/green theme backgrounds; the middle gap
-  uses a neutral theme background so the bar reads as one surface.
+  uses a neutral theme background so the bar reads as one surface. The bar leaves
+  one column of unstyled padding on each side, matching the divider above it.
 - Names are display-only. The default footer is left intact; raw-log state is
   shown only in the chip, not duplicated in the footer.
 

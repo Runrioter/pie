@@ -31,6 +31,7 @@ export type LoadedCounts = {
 };
 
 const FILE_LINES_PATH = fileURLToPath(new URL('../file-lines.ts', import.meta.url));
+const STATUS_PADDING_X = 1;
 
 export function collectLoadedCounts(pi: ExtensionAPI): LoadedCounts {
 	const commands = pi.getCommands();
@@ -164,7 +165,7 @@ export class PieStatusWidget implements Component {
 				? 'success'
 				: 'dim';
 
-		const contentWidth = Math.max(1, width);
+		const contentWidth = Math.max(1, width - STATUS_PADDING_X * 2);
 		const piePlain = ' pie ';
 		const rawPlain = `raw-log ${rawStatus} `;
 		const basePlain: Record<Category, string> = {
@@ -209,7 +210,7 @@ export class PieStatusWidget implements Component {
 			}
 
 			const names = this.namesFor(key, counts);
-			const namesText = names.length > 0 ? names.join(', ') : '(none)';
+			const namesText = names.join(', ');
 			const otherRightWidth = order
 				.filter((other) => other !== key)
 				.reduce((sum, other) => sum + visibleWidth(basePlain[other]), 0);
@@ -223,6 +224,7 @@ export class PieStatusWidget implements Component {
 
 			const offset = this.scrollOffset;
 			const window = sliceByColumn(namesText, offset, availableNames);
+			const namesContent = window.length > 0 ? `(${window})` : '(none)';
 			const hasLeft = offset > 0;
 			const hasRight = offset < maxScroll;
 			const background = this.backgroundFor(key);
@@ -230,7 +232,7 @@ export class PieStatusWidget implements Component {
 
 			addRight(key, label, style(label));
 			if (hasLeft) addRight(`${key}-left`, '‹ ', style('‹ '));
-			addRight(`${key}-names`, `(${window}) `, style(`(${window}) `));
+			addRight(`${key}-names`, `${namesContent} `, style(`${namesContent} `));
 			if (hasRight) addRight(`${key}-right`, '› ', style('› '));
 		}
 
@@ -247,12 +249,14 @@ export class PieStatusWidget implements Component {
 		];
 
 		const gapStyled = gap > 0 ? this.theme.bg('toolPendingBg', ' '.repeat(gap)) : '';
-		return [truncateToWidth(leftStyled + gapStyled + rightStyled, contentWidth)];
+		const line = truncateToWidth(leftStyled + gapStyled + rightStyled, contentWidth);
+		const padding = ' '.repeat(STATUS_PADDING_X);
+		return [truncateToWidth(padding + line + padding, width)];
 	}
 
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
 		if (event.y !== 0) return undefined;
-		const x = event.x;
+		const x = event.x - STATUS_PADDING_X;
 		if (x < 0) return undefined;
 
 		if (event.type === 'wheel') {

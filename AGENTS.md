@@ -156,8 +156,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `ext`/`skill`/`mcp` expands names horizontally inline as `(name, name)` or
   `(none)` with `‹`/`›` scrolling. Names are display-only. Clicking `pie` opens
   a details overlay via `ctx.ui.custom({ overlay: true })`. The widget is a
-  single line with no blank lines or outer padding. Mouse clicks require
-  fullscreen mode; the default footer is left intact.
+  single line with one column of unstyled left/right padding and no blank lines.
+  Mouse clicks require fullscreen mode; the default footer is left intact.
   Do not call `ctx.ui.setStatus` for raw-log state; the chip is the only status
   display, so the default footer does not duplicate it.
 - Counts are best-effort: extensions come from extension commands, tools, MCP

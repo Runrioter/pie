@@ -91,8 +91,8 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	const rendered = widget.render(120);
 	assert.equal(rendered.length, 1);
 	const line = rendered[0];
-	assert.ok(line.startsWith(' pie raw-log ON'));
-	assert.ok(line.endsWith('ext: 2 skill: 3 mcp: 1 '));
+	assert.ok(line.startsWith('  pie raw-log ON'));
+	assert.ok(line.endsWith('ext: 2 skill: 3 mcp: 1  '));
 	assert.ok(line.indexOf('ext: 2') > line.indexOf('raw-log ON') + 'raw-log ON'.length + 5);
 	assert.ok(backgrounds.includes('toolPendingBg'));
 
@@ -156,7 +156,9 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	counts.skills = 0;
 	counts.skillNames = [];
 	clickText('skill: 0');
-	assert.ok(widget.render(120)[0].includes('(none)'));
+	const emptyLine = widget.render(120)[0];
+	assert.ok(emptyLine.includes('skill: 0 (none)'));
+	assert.ok(!emptyLine.includes('((none))'));
 });
 
 test('PieStatusWidget scrolls a long inline list horizontally', () => {
