@@ -29,7 +29,8 @@ blank line above and below, plus one column of left/right padding.
 - When a list is wider than the available space, use the `‹` / `›` arrows or the
   mouse wheel over the expanded chip to scroll horizontally.
 - Names are display-only; they do not toggle loading.
-- The default footer is left intact.
+- The default footer is left intact. Raw-log state is shown only in this chip,
+  so the footer does not duplicate it.
 
 ## Notes
 

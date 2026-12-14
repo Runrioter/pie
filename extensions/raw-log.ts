@@ -51,7 +51,6 @@ import {
 	withTimeout
 } from './lib/raw-log-helpers.ts';
 
-const STATUS_KEY = 'pie-rawlog';
 const FLUSH_EVERY = 500;
 
 const DEFAULTS = {
@@ -365,7 +364,6 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			if (broken) return;
 			broken = true;
 			enabled = false;
-			ctx.ui.setStatus(STATUS_KEY, 'raw-log ERROR');
 			refreshStatusWidget();
 			ctx.ui.notify(`raw-log: write failed — ${String(error)}`, 'error');
 		}
@@ -390,7 +388,6 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			warmStreamEvents = [];
 			warmStreamMeta = undefined;
 			generation += 1;
-			ctx.ui.setStatus(STATUS_KEY, undefined);
 			refreshStatusWidget();
 		}
 
@@ -553,7 +550,6 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			warmStreamMeta = undefined;
 			if (!(await ensureLogFile(ctx))) {
 				enabled = false;
-				ctx.ui.setStatus(STATUS_KEY, undefined);
 				refreshStatusWidget();
 				return;
 			}
@@ -564,7 +560,6 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 				refreshStatusWidget();
 				return;
 			}
-			ctx.ui.setStatus(STATUS_KEY, 'raw-log ON');
 			refreshStatusWidget();
 			ctx.ui.notify(`raw-log: writing to ${logFile}`, 'info');
 		}
@@ -583,7 +578,6 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			await writeChain;
 			broken = false;
 			generation += 1;
-			ctx.ui.setStatus(STATUS_KEY, undefined);
 			refreshStatusWidget();
 			ctx.ui.notify(`raw-log: stopped${logFile ? ` (${logFile})` : ''}`, 'info');
 		}
@@ -779,7 +773,6 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 			pendingRecords = 0;
 			broken = false;
 			if (enabled || pi.getFlag('pie-rawlog') === true) await enable(ctx, event.reason);
-			else ctx.ui.setStatus(STATUS_KEY, undefined);
 			registerStatusWidget(ctx);
 		});
 

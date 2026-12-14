@@ -115,8 +115,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - Writes are asynchronous and serialized through `writeChain`. `generation`
   prevents stale writes from a previous session from affecting the current one.
 - `pendingBytes` / `pendingRecords` cap the queue. `withTimeout` bounds each
-  write. Failures call `markBroken`, which stops logging and sets
-  `raw-log ERROR`.
+  write. Failures call `markBroken`, which stops logging and marks the status
+  chip `raw-log ERROR`.
 - Rotation uses `shouldRotate` and `formatLogFileName(..., part)`. Rotated files
   start with a `session` record whose `reason` is `rotation`.
 - Oversized records are replaced with a small record containing `truncated`,
@@ -155,6 +155,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `pie` opens a details overlay via `ctx.ui.custom({ overlay: true })`. The
   widget adds one blank line above/below and one column of left/right padding.
   Mouse clicks require fullscreen mode; the default footer is left intact.
+  Do not call `ctx.ui.setStatus` for raw-log state; the chip is the only status
+  display, so the default footer does not duplicate it.
 - Counts are best-effort: extensions come from extension commands, tools, MCP
   registrations, plus the bundled `file-lines` extension; skills come from
   `skill:` commands; MCP servers come from registrations and `mcp__<server>__`

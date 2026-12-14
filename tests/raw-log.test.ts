@@ -29,7 +29,6 @@ function setup(cwd: string) {
 	>();
 	const flags = new Map<string, { value?: boolean; default?: boolean }>();
 	const notes: [string, string][] = [];
-	const statuses: [string, string | undefined][] = [];
 	let confirmResult = true;
 	const pi = {
 		registerFlag(name: string, options: { default?: boolean }) {
@@ -68,9 +67,6 @@ function setup(cwd: string) {
 			notify(message: string, type = 'info') {
 				notes.push([type, message]);
 			},
-			setStatus(key: string, text: string | undefined) {
-				statuses.push([key, text]);
-			},
 			setWidget(_key: string, _content: unknown) {}
 		}
 	};
@@ -91,7 +87,7 @@ function setup(cwd: string) {
 	const setConfirm = (value: boolean) => {
 		confirmResult = value;
 	};
-	return { pi, ctx, flags, notes, statuses, emit, command, completions, setConfirm };
+	return { pi, ctx, flags, notes, emit, command, completions, setConfirm };
 }
 
 function readRecords(cwd: string): Record<string, any>[] {
@@ -173,7 +169,7 @@ test('writes the expected JSONL records', async () => {
 test('marks logging broken when a write fails', async () => {
 	const cwd = mkdtempSync(join(tmpdir(), 'raw-log-broken-'));
 	try {
-		const { pi, notes, statuses, emit, command } = setup(cwd);
+		const { pi, notes, emit, command } = setup(cwd);
 		createRawLogExtension()(pi as unknown as ExtensionAPI);
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
@@ -195,10 +191,7 @@ test('marks logging broken when a write fails', async () => {
 		assert.ok(
 			notes.some(([type, message]) => type === 'error' && message.startsWith('raw-log ERROR'))
 		);
-		assert.deepEqual(statuses.at(-1), ['pie-rawlog', 'raw-log ERROR']);
-
 		await command('rawlog off');
-		assert.deepEqual(statuses.at(-1), ['pie-rawlog', undefined]);
 
 		await command('rawlog status');
 		assert.ok(notes.some(([type, message]) => type === 'info' && message === 'raw-log OFF'));
@@ -486,7 +479,7 @@ test('truncates oversized records', async () => {
 test('stops when the write queue is full', async () => {
 	const cwd = mkdtempSync(join(tmpdir(), 'raw-log-queue-'));
 	try {
-		const { pi, notes, statuses, emit, command } = setup(cwd);
+		const { pi, notes, emit, command } = setup(cwd);
 		createRawLogExtension({ maxPendingBytes: 1 })(pi as unknown as ExtensionAPI);
 
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
@@ -495,7 +488,6 @@ test('stops when the write queue is full', async () => {
 		assert.ok(
 			notes.some(([type, message]) => type === 'error' && message.includes('write queue full'))
 		);
-		assert.deepEqual(statuses.at(-1), ['pie-rawlog', 'raw-log ERROR']);
 	} finally {
 		rmSync(cwd, { recursive: true, force: true });
 	}

@@ -54,7 +54,8 @@ A clickable status line appears below the editor:
 - `ext`, `skill`, `mcp`: expand their names horizontally inline; click again to
   collapse. Use `‹`/`›` to scroll long lists.
 - The ext/skill/mcp chips use red/yellow/green theme backgrounds.
-- Names are display-only. The default footer is left intact.
+- Names are display-only. The default footer is left intact; raw-log state is
+  shown only in the chip, not duplicated in the footer.
 
 Click handling requires fullscreen mode.
 
