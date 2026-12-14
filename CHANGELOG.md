@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.0](https://github.com/Runrioter/pie/compare/v0.4.1...v0.5.0) (2026-12-14)
+
+### Features
+
+- add clickable status chips ([83cd6b0](https://github.com/Runrioter/pie/commit/83cd6b0b84a83adee9df085bec8326d45b558097))
+- add horizontal status chip expansion ([779ea95](https://github.com/Runrioter/pie/commit/779ea9553d432a59b32eb44122273cac701589f0))
+- add leading padding to status chips ([d87d713](https://github.com/Runrioter/pie/commit/d87d713fdacea79d7b431e3c9405276ca7be6265))
+- add raw-log status symbols and backgrounds ([c4b1584](https://github.com/Runrioter/pie/commit/c4b1584647740c525f22c08409ba1cb51660cec3))
+- bold pie status chip ([4de9cfe](https://github.com/Runrioter/pie/commit/4de9cfe7891ab11574b9d760990ccef122df3ec2))
+- format status chips and fill bar background ([ef867fc](https://github.com/Runrioter/pie/commit/ef867fc86a166a0bda7859638713bc1f63c968ce))
+- use default background for pie and raw-log off ([4f3a9d9](https://github.com/Runrioter/pie/commit/4f3a9d9682483492de603df3c0f0e927e0fc37b5))
+- use pie > status chip label ([c8533c4](https://github.com/Runrioter/pie/commit/c8533c49152d6c0bedbd87561670200a5542ab22))
+
+### Bug Fixes
+
+- correct status bar empty list and side padding ([aa96992](https://github.com/Runrioter/pie/commit/aa969922c25790e942ec4784af1ee8b1c3318459))
+- remove duplicate raw-log footer status ([b0f4262](https://github.com/Runrioter/pie/commit/b0f42624460d31574741880508c196bbafaad529))
+- remove pie chip background ([607ebd1](https://github.com/Runrioter/pie/commit/607ebd1080e1b10acbe522cfd3eb9937406e0f31))
+- remove status bar outer padding ([f64e47a](https://github.com/Runrioter/pie/commit/f64e47a871fa3ad1682a10ef76c2e9514ebab110))
+- tighten status bar padding and collapse on content click ([f516d6f](https://github.com/Runrioter/pie/commit/f516d6fef6fbfe109d8f80005de274fd9ac44224))
+- tighten status bar padding and right-align counts ([0f61d75](https://github.com/Runrioter/pie/commit/0f61d75e6328306b71eea564ee431cd584030d98))
+
 ## [0.4.1] - 2026-12-13
 
 - Add a gallery preview image and explicit `pi.changelogPath`.
