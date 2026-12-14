@@ -17,7 +17,7 @@ padding or blank lines; the bar spans the full terminal width.
 
 | chip                   | meaning                                    |
 | ---------------------- | ------------------------------------------ |
-| `pie`                  | Pie package information                    |
+| `pie`                  | Pie package information (bold)             |
 | `raw-log ON/OFF/ERROR` | Current raw-log state                      |
 | `ext: N`               | Loaded extension count (red background)    |
 | `skill: N`             | Loaded skill count (yellow background)     |

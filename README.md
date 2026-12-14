@@ -52,7 +52,7 @@ pie raw-log ON                         ext: 2 skill: 3 mcp: 1
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
 The widget is a single line with no extra blank lines or outer padding.
 
-- `pie`: open package details.
+- `pie`: open package details; the chip text is bold.
 - `raw-log`: toggle logging on/off; `ERROR` retries.
 - `ext`, `skill`, `mcp`: expand their names horizontally inline. Click the chip
   again or the expanded names to collapse. Names are shown as `(name, name)` or

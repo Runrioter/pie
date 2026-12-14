@@ -173,7 +173,10 @@ export class PieStatusWidget implements Component {
 			mcp: `mcp: ${counts.mcp}`
 		};
 
-		const pieStyled = this.theme.bg('selectedBg', this.theme.fg('accent', piePlain));
+		const pieStyled = this.theme.bg(
+			'selectedBg',
+			this.theme.bold(this.theme.fg('accent', piePlain))
+		);
 		const rawStyled = this.theme.bg('selectedBg', this.theme.fg(rawColor, rawPlain));
 
 		this.ranges = [];

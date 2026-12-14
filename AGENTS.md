@@ -148,7 +148,7 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   add an `input` transform separately.
 - `extensions/lib/pie-status-widget.ts` registers a clickable status widget with
   `ctx.ui.setWidget(..., { placement: "belowEditor" })` in `session_start`. It
-  shows `pie`, raw-log state, and `ext: N`/`skill: N`/`mcp: N` chips. The left
+  shows a bold `pie` chip, raw-log state, and `ext: N`/`skill: N`/`mcp: N` chips. The left
   group is `pie` + `raw-log`; `ext`/`skill`/`mcp` are right-aligned. Chips within
   each group are adjacent with no gaps; ext/skill/mcp use
   `toolErrorBg`/`searchMatchBg`/`toolSuccessBg`, and the middle gap uses

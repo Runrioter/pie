@@ -48,7 +48,8 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 		bg: (color: string, text: string) => {
 			backgrounds.push(color);
 			return text;
-		}
+		},
+		bold: (text: string) => text
 	} as any;
 	let captured: any;
 	const ctx = {
@@ -176,7 +177,8 @@ test('PieStatusWidget scrolls a long inline list horizontally', () => {
 	const tui = { terminal: { rows: 40 }, requestRender() {} } as any;
 	const theme = {
 		fg: (_color: string, text: string) => text,
-		bg: (_color: string, text: string) => text
+		bg: (_color: string, text: string) => text,
+		bold: (text: string) => text
 	} as any;
 	const ctx = { ui: { async custom() {} } } as unknown as ExtensionContext;
 	const state: PieStatusState = {
