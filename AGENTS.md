@@ -151,8 +151,9 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   shows a bold `pie` chip, raw-log state, and `ext: N`/`skill: N`/`mcp: N` chips. The left
   group is `pie` + `raw-log`; `ext`/`skill`/`mcp` are right-aligned. Chips within
   each group are adjacent with no gaps; ext/skill/mcp use
-  `toolErrorBg`/`searchMatchBg`/`toolSuccessBg`, and the middle gap uses
-  `toolPendingBg`. Clicking `raw-log` toggles logging; clicking
+  `toolErrorBg`/`searchMatchBg`/`toolSuccessBg`. `pie` and `raw-log OFF` use the
+  bar background `toolPendingBg`; `raw-log ON/ERROR` uses `selectedBg`; the
+  middle gap uses `toolPendingBg`. Clicking `raw-log` toggles logging; clicking
   `ext`/`skill`/`mcp` expands names horizontally inline as `(name, name)` or
   `(none)` with `‹`/`›` scrolling. Clicking the expanded names collapses the
   chip; names are otherwise display-only. Clicking `pie` opens

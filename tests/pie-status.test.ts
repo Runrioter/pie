@@ -175,9 +175,13 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 
 test('PieStatusWidget scrolls a long inline list horizontally', () => {
 	const tui = { terminal: { rows: 40 }, requestRender() {} } as any;
+	const backgrounds: string[] = [];
 	const theme = {
 		fg: (_color: string, text: string) => text,
-		bg: (_color: string, text: string) => text,
+		bg: (color: string, text: string) => {
+			backgrounds.push(color);
+			return text;
+		},
 		bold: (text: string) => text
 	} as any;
 	const ctx = { ui: { async custom() {} } } as unknown as ExtensionContext;
@@ -230,6 +234,8 @@ test('PieStatusWidget scrolls a long inline list horizontally', () => {
 
 	// Expand ext. The base line is right-aligned: " pie raw-log OFF ... ext: 6 skill: 0 mcp: 0 ".
 	const base = widget.render(60)[0];
+	assert.ok(backgrounds.includes('toolPendingBg'));
+	assert.ok(!backgrounds.includes('selectedBg'));
 	const extIndex = base.indexOf('ext: 6');
 	assert.ok(extIndex >= 0);
 	click(extIndex);

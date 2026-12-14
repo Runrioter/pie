@@ -17,8 +17,8 @@ padding or blank lines; the bar spans the full terminal width.
 
 | chip                   | meaning                                    |
 | ---------------------- | ------------------------------------------ |
-| `pie`                  | Pie package information (bold)             |
-| `raw-log ON/OFF/ERROR` | Current raw-log state                      |
+| `pie`                  | Pie package information (bold, no chip bg) |
+| `raw-log ON/OFF/ERROR` | Current raw-log state (OFF uses bar bg)    |
 | `ext: N`               | Loaded extension count (red background)    |
 | `skill: N`             | Loaded skill count (yellow background)     |
 | `mcp: N`               | Loaded MCP server count (green background) |
@@ -48,6 +48,7 @@ padding or blank lines; the bar spans the full terminal width.
   - MCP servers are derived from extension registrations and `mcp__<server>__`
     tool names.
 - Colors come from the active theme: `toolErrorBg`, `searchMatchBg`,
-  `toolSuccessBg`, and `toolPendingBg` for the middle gap; no colors are
-  hard-coded.
+  `toolSuccessBg`, and `toolPendingBg` for the bar background. `pie` and
+  `raw-log OFF` use `toolPendingBg`; `raw-log ON/ERROR` uses `selectedBg`; no
+  colors are hard-coded.
 - The widget is cleared on session shutdown and recreated on session start.

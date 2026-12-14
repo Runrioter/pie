@@ -173,11 +173,12 @@ export class PieStatusWidget implements Component {
 			mcp: ` mcp: ${counts.mcp}`
 		};
 
-		const pieStyled = this.theme.bg(
-			'selectedBg',
-			this.theme.bold(this.theme.fg('accent', piePlain))
-		);
-		const rawStyled = this.theme.bg('selectedBg', this.theme.fg(rawColor, rawPlain));
+		const statusBg = 'toolPendingBg';
+		const pieStyled = this.theme.bg(statusBg, this.theme.bold(this.theme.fg('accent', piePlain)));
+		const rawStyled =
+			state.enabled || state.broken
+				? this.theme.bg('selectedBg', this.theme.fg(rawColor, rawPlain))
+				: this.theme.bg(statusBg, this.theme.fg(rawColor, rawPlain));
 
 		this.ranges = [];
 		this.maxScroll = 0;
@@ -258,7 +259,7 @@ export class PieStatusWidget implements Component {
 			}))
 		];
 
-		const gapStyled = gap > 0 ? this.theme.bg('toolPendingBg', ' '.repeat(gap)) : '';
+		const gapStyled = gap > 0 ? this.theme.bg(statusBg, ' '.repeat(gap)) : '';
 		return [truncateToWidth(leftStyled + gapStyled + rightStyled, contentWidth)];
 	}
 
