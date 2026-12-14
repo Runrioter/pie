@@ -49,8 +49,8 @@
 		"prepublishOnly": "npm run check && npm test && npm run format:check"
 	},
 	"devDependencies": {
-		"@earendil-works/pi-coding-agent": "1.9.0",
-		"@earendil-works/pi-tui": "1.9.0",
+		"@earendil-works/pi-coding-agent": "1.9.1",
+		"@earendil-works/pi-tui": "1.9.1",
 		"@types/node": "^26.6.11",
 		"commit-and-tag-version": "^13.6.0",
 		"prettier": "^3.10.2",
