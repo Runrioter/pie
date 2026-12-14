@@ -42,9 +42,13 @@ test('collectLoadedCounts counts extensions, skills, and MCP servers', () => {
 
 test('PieStatusWidget renders connected chips and expands horizontally', async () => {
 	const tui = { terminal: { rows: 40 }, requestRender() {} } as any;
+	const backgrounds: string[] = [];
 	const theme = {
 		fg: (_color: string, text: string) => text,
-		bg: (_color: string, text: string) => text
+		bg: (color: string, text: string) => {
+			backgrounds.push(color);
+			return text;
+		}
 	} as any;
 	let captured: any;
 	const ctx = {
@@ -88,8 +92,9 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	assert.equal(rendered.length, 1);
 	const line = rendered[0];
 	assert.ok(line.startsWith(' pie raw-log ON'));
-	assert.ok(line.endsWith('ext 2 skill 3 mcp 1 '));
-	assert.ok(line.indexOf('ext 2') > line.indexOf('raw-log ON') + 'raw-log ON'.length + 5);
+	assert.ok(line.endsWith('ext: 2 skill: 3 mcp: 1 '));
+	assert.ok(line.indexOf('ext: 2') > line.indexOf('raw-log ON') + 'raw-log ON'.length + 5);
+	assert.ok(backgrounds.includes('toolPendingBg'));
 
 	const click = (x: number, y = 0) => {
 		widget.render(120);
@@ -130,23 +135,28 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	assert.equal(captured, undefined);
 
 	// ext expands inline, then collapses
-	clickText('ext 2');
+	clickText('ext: 2');
 	let expanded = widget.render(120)[0];
-	assert.ok(expanded.includes('raw-log.ts'));
-	assert.ok(expanded.includes('file-lines.ts'));
+	assert.ok(expanded.includes('(raw-log.ts, file-lines.ts)'));
 	assert.equal(captured, undefined);
 
-	clickText('ext 2');
+	clickText('ext: 2');
 	expanded = widget.render(120)[0];
 	assert.ok(!expanded.includes('raw-log.ts'));
-	assert.ok(expanded.includes('ext 2'));
+	assert.ok(expanded.includes('ext: 2'));
 
 	// skill and mcp expand their own lists
-	clickText('skill 3');
+	clickText('skill: 3');
 	assert.ok(widget.render(120)[0].includes('foo'));
-	clickText('skill 3');
-	clickText('mcp 1');
+	clickText('skill: 3');
+	clickText('mcp: 1');
 	assert.ok(widget.render(120)[0].includes('jira'));
+
+	// empty lists render as (none)
+	counts.skills = 0;
+	counts.skillNames = [];
+	clickText('skill: 0');
+	assert.ok(widget.render(120)[0].includes('(none)'));
 });
 
 test('PieStatusWidget scrolls a long inline list horizontally', () => {
@@ -203,9 +213,9 @@ test('PieStatusWidget scrolls a long inline list horizontally', () => {
 		});
 	};
 
-	// Expand ext. The base line is right-aligned: " pie raw-log OFF ... ext 6 skill 0 mcp 0 ".
+	// Expand ext. The base line is right-aligned: " pie raw-log OFF ... ext: 6 skill: 0 mcp: 0 ".
 	const base = widget.render(60)[0];
-	const extIndex = base.indexOf('ext 6');
+	const extIndex = base.indexOf('ext: 6');
 	assert.ok(extIndex >= 0);
 	click(extIndex);
 	let line = widget.render(60)[0];

@@ -168,9 +168,9 @@ export class PieStatusWidget implements Component {
 		const piePlain = ' pie ';
 		const rawPlain = `raw-log ${rawStatus} `;
 		const basePlain: Record<Category, string> = {
-			ext: `ext ${counts.extensions} `,
-			skill: `skill ${counts.skills} `,
-			mcp: `mcp ${counts.mcp} `
+			ext: `ext: ${counts.extensions} `,
+			skill: `skill: ${counts.skills} `,
+			mcp: `mcp: ${counts.mcp} `
 		};
 
 		const pieStyled = this.theme.bg('selectedBg', this.theme.fg('accent', piePlain));
@@ -209,13 +209,13 @@ export class PieStatusWidget implements Component {
 			}
 
 			const names = this.namesFor(key, counts);
-			const namesText = names.length > 0 ? names.join(' │ ') : '(none)';
+			const namesText = names.length > 0 ? names.join(', ') : '(none)';
 			const otherRightWidth = order
 				.filter((other) => other !== key)
 				.reduce((sum, other) => sum + visibleWidth(basePlain[other]), 0);
 			const availableNames = Math.max(
 				4,
-				contentWidth - leftWidth - otherRightWidth - visibleWidth(label) - 5
+				contentWidth - leftWidth - otherRightWidth - visibleWidth(label) - 9
 			);
 			const maxScroll = Math.max(0, visibleWidth(namesText) - availableNames);
 			this.maxScroll = maxScroll;
@@ -230,7 +230,7 @@ export class PieStatusWidget implements Component {
 
 			addRight(key, label, style(label));
 			if (hasLeft) addRight(`${key}-left`, '‹ ', style('‹ '));
-			addRight(`${key}-names`, `${window} `, style(`${window} `));
+			addRight(`${key}-names`, `(${window}) `, style(`(${window}) `));
 			if (hasRight) addRight(`${key}-right`, '› ', style('› '));
 		}
 
@@ -246,7 +246,8 @@ export class PieStatusWidget implements Component {
 			}))
 		];
 
-		return [truncateToWidth(leftStyled + ' '.repeat(gap) + rightStyled, contentWidth)];
+		const gapStyled = gap > 0 ? this.theme.bg('toolPendingBg', ' '.repeat(gap)) : '';
+		return [truncateToWidth(leftStyled + gapStyled + rightStyled, contentWidth)];
 	}
 
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {

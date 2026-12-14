@@ -4,12 +4,13 @@ A clickable status line shown below the editor. Part of
 [`@megorich/pie`](../README.md).
 
 ```text
- pie raw-log ON                         ext 2 skill 3 mcp 1
+ pie raw-log ON                         ext: 2 skill: 3 mcp: 1
 ```
 
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
 Chips within each group are adjacent with no gaps. The space between the two
-groups flexes with the terminal width. The widget is a single line with no extra
+groups flexes with the terminal width and uses the `toolPendingBg` theme token,
+so the whole bar reads as one surface. The widget is a single line with no extra
 blank lines or outer padding.
 
 ## Chips
@@ -18,16 +19,18 @@ blank lines or outer padding.
 | ---------------------- | ------------------------------------------ |
 | `pie`                  | Pie package information                    |
 | `raw-log ON/OFF/ERROR` | Current raw-log state                      |
-| `ext N`                | Loaded extension count (red background)    |
-| `skill N`              | Loaded skill count (yellow background)     |
-| `mcp N`                | Loaded MCP server count (green background) |
+| `ext: N`               | Loaded extension count (red background)    |
+| `skill: N`             | Loaded skill count (yellow background)     |
+| `mcp: N`               | Loaded MCP server count (green background) |
 
 ## Interactions
 
 - Click `pie` to open the package details overlay.
 - Click `raw-log` to toggle logging. `ERROR` retries enabling.
 - Click `ext`, `skill`, or `mcp` to expand its names horizontally in the same
-  line. Click the same chip again to collapse it.
+  line. Names are wrapped in parentheses and comma-separated, for example
+  `ext: 2 (raw-log.ts, file-lines.ts)`; empty lists show `(none)`. Click the same
+  chip again to collapse it.
 - When a list is wider than the available space, use the `‹` / `›` arrows or the
   mouse wheel over the expanded chip to scroll horizontally.
 - Names are display-only; they do not toggle loading.
@@ -44,6 +47,7 @@ blank lines or outer padding.
   - Skills are derived from `skill:` commands.
   - MCP servers are derived from extension registrations and `mcp__<server>__`
     tool names.
-- Colors come from the active theme: `toolErrorBg`, `searchMatchBg`, and
-  `toolSuccessBg`; no colors are hard-coded.
+- Colors come from the active theme: `toolErrorBg`, `searchMatchBg`,
+  `toolSuccessBg`, and `toolPendingBg` for the middle gap; no colors are
+  hard-coded.
 - The widget is cleared on session shutdown and recreated on session start.

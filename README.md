@@ -46,7 +46,7 @@ Run `/pie preview` for a full-file, scrollable overlay with editable selection.
 A clickable status line appears below the editor:
 
 ```text
- pie raw-log ON                         ext 2 skill 3 mcp 1
+ pie raw-log ON                         ext: 2 skill: 3 mcp: 1
 ```
 
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
@@ -55,8 +55,10 @@ The widget is a single line with no extra blank lines or outer padding.
 - `pie`: open package details.
 - `raw-log`: toggle logging on/off; `ERROR` retries.
 - `ext`, `skill`, `mcp`: expand their names horizontally inline; click again to
-  collapse. Use `‹`/`›` to scroll long lists.
-- The ext/skill/mcp chips use red/yellow/green theme backgrounds.
+  collapse. Names are shown as `(name, name)` or `(none)`. Use `‹`/`›` to scroll
+  long lists.
+- The ext/skill/mcp chips use red/yellow/green theme backgrounds; the middle gap
+  uses a neutral theme background so the bar reads as one surface.
 - Names are display-only. The default footer is left intact; raw-log state is
   shown only in the chip, not duplicated in the footer.
 
