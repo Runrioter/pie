@@ -46,7 +46,7 @@ Run `/pie preview` for a full-file, scrollable overlay with editable selection.
 A clickable status line appears below the editor:
 
 ```text
- pie raw-log ON                         ext: 2 skill: 3 mcp: 1
+pie raw-log ON                         ext: 2 skill: 3 mcp: 1
 ```
 
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
@@ -58,8 +58,8 @@ The widget is a single line with no extra blank lines or outer padding.
   again or the expanded names to collapse. Names are shown as `(name, name)` or
   `(none)`. Use `‹`/`›` to scroll long lists.
 - The ext/skill/mcp chips use red/yellow/green theme backgrounds; the middle gap
-  uses a neutral theme background so the bar reads as one surface. The bar leaves
-  one column of unstyled padding on each side, matching the divider above it.
+  uses a neutral theme background so the bar reads as one surface. The bar spans
+  the full terminal width with no outer padding.
 - Names are display-only. The default footer is left intact; raw-log state is
   shown only in the chip, not duplicated in the footer.
 

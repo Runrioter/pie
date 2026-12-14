@@ -157,8 +157,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `(none)` with `‹`/`›` scrolling. Clicking the expanded names collapses the
   chip; names are otherwise display-only. Clicking `pie` opens
   a details overlay via `ctx.ui.custom({ overlay: true })`. The widget is a
-  single line with one column of unstyled left/right padding and no blank lines.
-  Mouse clicks require fullscreen mode; the default footer is left intact.
+  single line with no outer padding or blank lines. Mouse clicks require
+  fullscreen mode; the default footer is left intact.
   Do not call `ctx.ui.setStatus` for raw-log state; the chip is the only status
   display, so the default footer does not duplicate it.
 - Counts are best-effort: extensions come from extension commands, tools, MCP

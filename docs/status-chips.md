@@ -4,15 +4,14 @@ A clickable status line shown below the editor. Part of
 [`@megorich/pie`](../README.md).
 
 ```text
- pie raw-log ON                         ext: 2 skill: 3 mcp: 1
+pie raw-log ON                         ext: 2 skill: 3 mcp: 1
 ```
 
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
 Chips within each group are adjacent with no gaps. The space between the two
 groups flexes with the terminal width and uses the `toolPendingBg` theme token,
-so the whole bar reads as one surface. The widget is a single line with one
-column of unstyled padding on each side, matching the divider above it; there
-are no extra blank lines.
+so the whole bar reads as one surface. The widget is a single line with no outer
+padding or blank lines; the bar spans the full terminal width.
 
 ## Chips
 

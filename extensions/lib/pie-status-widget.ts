@@ -31,7 +31,6 @@ export type LoadedCounts = {
 };
 
 const FILE_LINES_PATH = fileURLToPath(new URL('../file-lines.ts', import.meta.url));
-const STATUS_PADDING_X = 1;
 
 export function collectLoadedCounts(pi: ExtensionAPI): LoadedCounts {
 	const commands = pi.getCommands();
@@ -165,7 +164,7 @@ export class PieStatusWidget implements Component {
 				? 'success'
 				: 'dim';
 
-		const contentWidth = Math.max(1, width - STATUS_PADDING_X * 2);
+		const contentWidth = Math.max(1, width);
 		const piePlain = 'pie ';
 		const rawPlain = `raw-log ${rawStatus} `;
 		const basePlain: Record<Category, string> = {
@@ -257,14 +256,12 @@ export class PieStatusWidget implements Component {
 		];
 
 		const gapStyled = gap > 0 ? this.theme.bg('toolPendingBg', ' '.repeat(gap)) : '';
-		const line = truncateToWidth(leftStyled + gapStyled + rightStyled, contentWidth);
-		const padding = ' '.repeat(STATUS_PADDING_X);
-		return [truncateToWidth(padding + line + padding, width)];
+		return [truncateToWidth(leftStyled + gapStyled + rightStyled, contentWidth)];
 	}
 
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
 		if (event.y !== 0) return undefined;
-		const x = event.x - STATUS_PADDING_X;
+		const x = event.x;
 		if (x < 0) return undefined;
 
 		if (event.type === 'wheel') {
