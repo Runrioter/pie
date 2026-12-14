@@ -148,9 +148,13 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   add an `input` transform separately.
 - `extensions/lib/pie-status-widget.ts` registers a clickable status widget with
   `ctx.ui.setWidget(..., { placement: "belowEditor" })` in `session_start`. It
-  shows `pie`, raw-log state, and loaded extension/skill/MCP counts. Clicking a
-  chip opens a details overlay via `ctx.ui.custom({ overlay: true })`. Mouse
-  clicks require fullscreen mode; the default footer is left intact.
+  shows `pie`, raw-log state, and `ext`/`skill`/`mcp` chips. Chips are adjacent
+  with no gaps; ext/skill/mcp use `toolErrorBg`/`searchMatchBg`/`toolSuccessBg`.
+  Clicking `raw-log` toggles logging; clicking `ext`/`skill`/`mcp` expands names
+  horizontally inline with `‹`/`›` scrolling. Names are display-only. Clicking
+  `pie` opens a details overlay via `ctx.ui.custom({ overlay: true })`. The
+  widget adds one blank line above/below and one column of left/right padding.
+  Mouse clicks require fullscreen mode; the default footer is left intact.
 - Counts are best-effort: extensions come from extension commands, tools, MCP
   registrations, plus the bundled `file-lines` extension; skills come from
   `skill:` commands; MCP servers come from registrations and `mcp__<server>__`
@@ -201,7 +205,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   `addAutocompleteProvider`, `setWidget`, and `ui.custom`, cover selection
   editing/editor token updates, and use temporary files.
 - Status chip tests live in `tests/pie-status.test.ts`; they cover resource
-  counts, chip rendering, and click-to-overlay behavior.
+  counts, chip rendering, raw-log toggling, horizontal expansion/scrolling, and
+  the pie details overlay.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
   `format:check` on Node 22, 24, and 26.

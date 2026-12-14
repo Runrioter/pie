@@ -4,24 +4,32 @@ A clickable status line shown below the editor. Part of
 [`@megorich/pie`](../README.md).
 
 ```text
- pie   raw-log ON                         ext 2 · skill 3 · mcp 1
+ pie raw-log ON ext 2 skill 3 mcp 1
 ```
 
-The chips are:
+Chips are adjacent with no gaps between their backgrounds. The line has one
+blank line above and below, plus one column of left/right padding.
 
-| chip                      | meaning                                        |
-| ------------------------- | ---------------------------------------------- |
-| `pie`                     | Pie package information                        |
-| `raw-log ON/OFF/ERROR`    | Current raw-log state                          |
-| `ext N · skill N · mcp N` | Loaded extension, skill, and MCP server counts |
+## Chips
 
-Click a chip to open a details overlay. The default footer is left intact.
+| chip                   | meaning                                    |
+| ---------------------- | ------------------------------------------ |
+| `pie`                  | Pie package information                    |
+| `raw-log ON/OFF/ERROR` | Current raw-log state                      |
+| `ext N`                | Loaded extension count (red background)    |
+| `skill N`              | Loaded skill count (yellow background)     |
+| `mcp N`                | Loaded MCP server count (green background) |
 
-## Details
+## Interactions
 
-- `pie` shows the package name, extension/skill/MCP counts, and extension paths.
-- `raw-log` shows the current state, log file, log directory, and session id.
-- The counts chip lists loaded extensions, skills, and MCP servers.
+- Click `pie` to open the package details overlay.
+- Click `raw-log` to toggle logging. `ERROR` retries enabling.
+- Click `ext`, `skill`, or `mcp` to expand its names horizontally in the same
+  line. Click the same chip again to collapse it.
+- When a list is wider than the available space, use the `‹` / `›` arrows or the
+  mouse wheel over the expanded chip to scroll horizontally.
+- Names are display-only; they do not toggle loading.
+- The default footer is left intact.
 
 ## Notes
 
@@ -33,5 +41,6 @@ Click a chip to open a details overlay. The default footer is left intact.
   - Skills are derived from `skill:` commands.
   - MCP servers are derived from extension registrations and `mcp__<server>__`
     tool names.
-- Colors come from the active theme; no colors are hard-coded.
+- Colors come from the active theme: `toolErrorBg`, `searchMatchBg`, and
+  `toolSuccessBg`; no colors are hard-coded.
 - The widget is cleared on session shutdown and recreated on session start.

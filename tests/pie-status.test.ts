@@ -40,7 +40,7 @@ test('collectLoadedCounts counts extensions, skills, and MCP servers', () => {
 	assert.deepEqual(counts.mcpNames, ['jira']);
 });
 
-test('PieStatusWidget renders chips and opens details on click', async () => {
+test('PieStatusWidget renders connected chips and expands horizontally', async () => {
 	const tui = { terminal: { rows: 40 }, requestRender() {} } as any;
 	const theme = {
 		fg: (_color: string, text: string) => text,
@@ -72,77 +72,143 @@ test('PieStatusWidget renders chips and opens details on click', async () => {
 		mcpNames: ['jira']
 	};
 
+	let toggled = 0;
 	const widget = new PieStatusWidget(
 		tui,
 		theme,
 		ctx,
 		() => state,
-		() => counts
+		() => counts,
+		() => {
+			toggled += 1;
+		}
 	);
-	const line = widget.render(120)[0];
 
-	assert.ok(line.includes('pie'));
-	assert.ok(line.includes('raw-log ON'));
-	assert.ok(line.includes('ext 2 · skill 3 · mcp 1'));
+	const rendered = widget.render(120);
+	assert.equal(rendered.length, 3);
+	assert.equal(rendered[0], '');
+	assert.equal(rendered[2], '');
+	const line = rendered[1];
+	assert.ok(line.includes(' pie raw-log ON ext 2 skill 3 mcp 1 '));
 
-	widget.handleMouse({
-		type: 'click',
-		button: 'left',
-		x: 1,
-		y: 0,
-		screenX: 1,
-		screenY: 0,
-		width: 120,
-		height: 1,
-		shift: false,
-		alt: false,
-		ctrl: false
-	});
+	const click = (x: number, y = 1) => {
+		widget.render(120);
+		return widget.handleMouse({
+			type: 'click',
+			button: 'left',
+			x,
+			y,
+			screenX: x,
+			screenY: y,
+			width: 120,
+			height: 3,
+			shift: false,
+			alt: false,
+			ctrl: false
+		});
+	};
+
+	// pie opens the package details overlay
+	click(1);
 	await new Promise((resolve) => setImmediate(resolve));
-
 	assert.ok(captured);
 	assert.equal(captured.options.overlay, true);
 	const details = captured.factory(tui, theme, {}, () => {});
-	const detailsLines = details.render(100);
-	assert.ok(detailsLines.some((line: string) => line.includes('package: @megorich/pie')));
-	assert.ok(detailsLines.some((line: string) => line.includes('extensions: 2')));
+	assert.ok(details.render(100).some((line: string) => line.includes('package: @megorich/pie')));
 
-	widget.handleMouse({
-		type: 'click',
-		button: 'left',
-		x: 8,
-		y: 0,
-		screenX: 8,
-		screenY: 0,
-		width: 120,
-		height: 1,
-		shift: false,
-		alt: false,
-		ctrl: false
-	});
+	// raw-log toggles instead of opening an overlay
+	captured = undefined;
+	click(6);
 	await new Promise((resolve) => setImmediate(resolve));
+	assert.equal(toggled, 1);
+	assert.equal(captured, undefined);
 
-	const rawDetails = captured.factory(tui, theme, {}, () => {}).render(100);
-	assert.ok(rawDetails.some((line: string) => line.includes('status: ON')));
-	assert.ok(rawDetails.some((line: string) => line.includes('file: /tmp/raw.jsonl')));
+	// ext expands inline, then collapses
+	click(18);
+	let expanded = widget.render(120)[1];
+	assert.ok(expanded.includes('raw-log.ts'));
+	assert.ok(expanded.includes('file-lines.ts'));
+	assert.equal(captured, undefined);
 
-	widget.handleMouse({
-		type: 'click',
-		button: 'left',
-		x: 110,
-		y: 0,
-		screenX: 110,
-		screenY: 0,
-		width: 120,
-		height: 1,
-		shift: false,
-		alt: false,
-		ctrl: false
-	});
-	await new Promise((resolve) => setImmediate(resolve));
+	click(18);
+	expanded = widget.render(120)[1];
+	assert.ok(!expanded.includes('raw-log.ts'));
+	assert.ok(expanded.includes('ext 2'));
 
-	const resourceDetails = captured.factory(tui, theme, {}, () => {}).render(100);
-	assert.ok(resourceDetails.some((line: string) => line.includes('loaded resources')));
-	assert.ok(resourceDetails.some((line: string) => line.includes('skills (3)')));
-	assert.ok(resourceDetails.some((line: string) => line.includes('mcp (1)')));
+	// skill and mcp expand their own lists
+	click(24);
+	assert.ok(widget.render(120)[1].includes('foo'));
+	click(24);
+	click(32);
+	assert.ok(widget.render(120)[1].includes('jira'));
+});
+
+test('PieStatusWidget scrolls a long inline list horizontally', () => {
+	const tui = { terminal: { rows: 40 }, requestRender() {} } as any;
+	const theme = {
+		fg: (_color: string, text: string) => text,
+		bg: (_color: string, text: string) => text
+	} as any;
+	const ctx = { ui: { async custom() {} } } as unknown as ExtensionContext;
+	const state: PieStatusState = {
+		enabled: false,
+		broken: false,
+		sessionId: 'session-1'
+	};
+	const counts: LoadedCounts = {
+		extensions: 6,
+		skills: 0,
+		mcp: 0,
+		extensionPaths: [
+			'/extensions/alpha.ts',
+			'/extensions/beta.ts',
+			'/extensions/gamma.ts',
+			'/extensions/delta.ts',
+			'/extensions/epsilon.ts',
+			'/extensions/zeta.ts'
+		],
+		skillNames: [],
+		mcpNames: []
+	};
+
+	const widget = new PieStatusWidget(
+		tui,
+		theme,
+		ctx,
+		() => state,
+		() => counts,
+		() => {}
+	);
+
+	const click = (x: number) => {
+		widget.render(60);
+		return widget.handleMouse({
+			type: 'click',
+			button: 'left',
+			x,
+			y: 1,
+			screenX: x,
+			screenY: 1,
+			width: 60,
+			height: 3,
+			shift: false,
+			alt: false,
+			ctrl: false
+		});
+	};
+
+	// Expand ext. The base line is " pie raw-log OFF ext 6 skill 0 mcp 0 ".
+	click(18);
+	let line = widget.render(60)[1];
+	assert.ok(line.includes('›'));
+
+	for (let i = 0; i < 100; i++) {
+		line = widget.render(60)[1];
+		const arrow = line.indexOf('›');
+		if (arrow < 0) break;
+		click(arrow);
+	}
+
+	line = widget.render(60)[1];
+	assert.ok(line.includes('zeta.ts'));
 });

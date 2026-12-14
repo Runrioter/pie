@@ -46,11 +46,17 @@ Run `/pie preview` for a full-file, scrollable overlay with editable selection.
 A clickable status line appears below the editor:
 
 ```text
-pie   raw-log ON                         ext 2 · skill 3 · mcp 1
+ pie raw-log ON ext 2 skill 3 mcp 1
 ```
 
-Click a chip for details. The default footer is left intact. Click handling
-requires fullscreen mode.
+- `pie`: open package details.
+- `raw-log`: toggle logging on/off; `ERROR` retries.
+- `ext`, `skill`, `mcp`: expand their names horizontally inline; click again to
+  collapse. Use `‹`/`›` to scroll long lists.
+- The ext/skill/mcp chips use red/yellow/green theme backgrounds.
+- Names are display-only. The default footer is left intact.
+
+Click handling requires fullscreen mode.
 
 [Full status chips documentation](docs/status-chips.md)
 

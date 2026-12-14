@@ -353,7 +353,8 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 						theme,
 						ctx,
 						() => ({ enabled, broken, logFile, logDir, sessionId }),
-						() => collectLoadedCounts(pi)
+						() => collectLoadedCounts(pi),
+						() => setLogging(ctx, !enabled)
 					);
 				},
 				{ placement: 'belowEditor' }

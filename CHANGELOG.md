@@ -3,7 +3,6 @@
 ## [0.4.1] - 2026-12-13
 
 - Add a gallery preview image and explicit `pi.changelogPath`.
-- Add clickable status chips for pie, raw-log state, and loaded resource counts.
 
 ## [0.4.0] - 2026-12-13
 

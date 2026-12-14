@@ -6,6 +6,7 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 	matchesKey,
+	sliceByColumn,
 	truncateToWidth,
 	visibleWidth
 } from '@earendil-works/pi-tui';
@@ -105,8 +106,13 @@ class DetailsOverlay implements Component {
 	invalidate(): void {}
 }
 
-type ChipKey = 'pie' | 'rawlog' | 'counts';
-type ChipRange = { start: number; end: number; key: ChipKey };
+type Category = 'ext' | 'skill' | 'mcp';
+type ChipRange = { start: number; end: number; key: string };
+
+function baseName(path: string): string {
+	const parts = path.split(/[\\/]/);
+	return parts[parts.length - 1] || path;
+}
 
 export class PieStatusWidget implements Component {
 	private readonly tui: TUI;
@@ -114,20 +120,38 @@ export class PieStatusWidget implements Component {
 	private readonly ctx: ExtensionContext;
 	private readonly getState: () => PieStatusState;
 	private readonly getCounts: () => LoadedCounts;
+	private readonly onToggleRawLog: () => void | Promise<void>;
 	private ranges: ChipRange[] = [];
+	private expanded: Category | undefined;
+	private scrollOffset = 0;
+	private maxScroll = 0;
 
 	constructor(
 		tui: TUI,
 		theme: Theme,
 		ctx: ExtensionContext,
 		getState: () => PieStatusState,
-		getCounts: () => LoadedCounts
+		getCounts: () => LoadedCounts,
+		onToggleRawLog: () => void | Promise<void>
 	) {
 		this.tui = tui;
 		this.theme = theme;
 		this.ctx = ctx;
 		this.getState = getState;
 		this.getCounts = getCounts;
+		this.onToggleRawLog = onToggleRawLog;
+	}
+
+	private namesFor(key: Category, counts: LoadedCounts): string[] {
+		if (key === 'ext') return counts.extensionPaths.map(baseName);
+		if (key === 'skill') return counts.skillNames;
+		return counts.mcpNames;
+	}
+
+	private backgroundFor(key: Category): 'toolErrorBg' | 'searchMatchBg' | 'toolSuccessBg' {
+		if (key === 'ext') return 'toolErrorBg';
+		if (key === 'skill') return 'searchMatchBg';
+		return 'toolSuccessBg';
 	}
 
 	render(width: number): string[] {
@@ -140,22 +164,24 @@ export class PieStatusWidget implements Component {
 				? 'success'
 				: 'dim';
 
+		const innerWidth = Math.max(1, width - 2);
 		const piePlain = ' pie ';
-		const rawPlain = ` raw-log ${rawStatus} `;
-		const countsPlain = ` ext ${counts.extensions} · skill ${counts.skills} · mcp ${counts.mcp} `;
+		const rawPlain = `raw-log ${rawStatus} `;
+		const basePlain: Record<Category, string> = {
+			ext: `ext ${counts.extensions} `,
+			skill: `skill ${counts.skills} `,
+			mcp: `mcp ${counts.mcp} `
+		};
+
 		const pieStyled = this.theme.bg('selectedBg', this.theme.fg('accent', piePlain));
 		const rawStyled = this.theme.bg('selectedBg', this.theme.fg(rawColor, rawPlain));
-		const countsStyled = this.theme.fg('dim', countsPlain);
 
 		let plain = '';
 		let styled = '';
 		this.ranges = [];
+		this.maxScroll = 0;
 
-		const add = (key: ChipKey, plainText: string, styledText: string) => {
-			if (plain) {
-				plain += '  ';
-				styled += '  ';
-			}
+		const add = (key: string, plainText: string, styledText: string) => {
 			const start = visibleWidth(plain);
 			plain += plainText;
 			styled += styledText;
@@ -165,86 +191,117 @@ export class PieStatusWidget implements Component {
 		add('pie', piePlain, pieStyled);
 		add('rawlog', rawPlain, rawStyled);
 
-		const gap = width - visibleWidth(plain) - visibleWidth(countsPlain);
-		if (gap > 0) {
-			plain += ' '.repeat(gap);
-			styled += ' '.repeat(gap);
-		} else {
-			plain += '  ';
-			styled += '  ';
+		const order: Category[] = ['ext', 'skill', 'mcp'];
+		for (const key of order) {
+			const label = basePlain[key];
+			if (key !== this.expanded) {
+				const background = this.backgroundFor(key);
+				add(key, label, this.theme.bg(background, this.theme.fg('text', label)));
+				continue;
+			}
+
+			const names = this.namesFor(key, counts);
+			const namesText = names.length > 0 ? names.join(' │ ') : '(none)';
+			const otherWidth =
+				visibleWidth(piePlain) +
+				visibleWidth(rawPlain) +
+				order
+					.filter((other) => other !== key)
+					.reduce((sum, other) => sum + visibleWidth(basePlain[other]), 0);
+			const availableNames = Math.max(4, innerWidth - otherWidth - visibleWidth(label) - 5);
+			const maxScroll = Math.max(0, visibleWidth(namesText) - availableNames);
+			this.maxScroll = maxScroll;
+			this.scrollOffset = Math.max(0, Math.min(this.scrollOffset, maxScroll));
+
+			const offset = this.scrollOffset;
+			const window = sliceByColumn(namesText, offset, availableNames);
+			const hasLeft = offset > 0;
+			const hasRight = offset < maxScroll;
+			const background = this.backgroundFor(key);
+			const style = (text: string) => this.theme.bg(background, this.theme.fg('text', text));
+
+			add(key, label, style(label));
+			if (hasLeft) add(`${key}-left`, '‹ ', style('‹ '));
+			add(`${key}-names`, `${window} `, style(`${window} `));
+			if (hasRight) add(`${key}-right`, '› ', style('› '));
 		}
 
-		const countsStart = visibleWidth(plain);
-		plain += countsPlain;
-		styled += countsStyled;
-		this.ranges.push({ start: countsStart, end: visibleWidth(plain), key: 'counts' });
-
-		return [truncateToWidth(styled, width)];
+		const line = truncateToWidth(styled, innerWidth);
+		return ['', truncateToWidth(` ${line} `, width), ''];
 	}
 
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+		if (event.y !== 1) return undefined;
+		const x = event.x - 1;
+		if (x < 0) return undefined;
+
+		if (event.type === 'wheel') {
+			if (!this.expanded || this.maxScroll === 0) return undefined;
+			const hit = this.ranges.find(
+				(range) =>
+					x >= range.start &&
+					x < range.end &&
+					(range.key === this.expanded || range.key.startsWith(`${this.expanded}-`))
+			);
+			if (!hit) return undefined;
+			const delta = (event.wheelDelta ?? 0) < 0 ? -1 : 1;
+			this.scrollOffset = Math.max(0, Math.min(this.maxScroll, this.scrollOffset + delta));
+			this.tui.requestRender();
+			return { handled: true };
+		}
+
 		if (event.type !== 'click' || event.button !== 'left') return undefined;
-		const hit = this.ranges.find((range) => event.x >= range.start && event.x < range.end);
+		const hit = this.ranges.find((range) => x >= range.start && x < range.end);
 		if (!hit) return undefined;
-		void this.openDetails(hit.key);
-		return { handled: true };
+
+		if (hit.key === 'pie') {
+			void this.openPieDetails();
+			return { handled: true };
+		}
+		if (hit.key === 'rawlog') {
+			void this.onToggleRawLog();
+			return { handled: true };
+		}
+		if (hit.key === 'ext' || hit.key === 'skill' || hit.key === 'mcp') {
+			this.expanded = this.expanded === hit.key ? undefined : hit.key;
+			this.scrollOffset = 0;
+			this.tui.requestRender();
+			return { handled: true };
+		}
+		if (hit.key.endsWith('-left') || hit.key.endsWith('-right')) {
+			const delta = hit.key.endsWith('-left') ? -1 : 1;
+			this.scrollOffset = Math.max(0, Math.min(this.maxScroll, this.scrollOffset + delta));
+			this.tui.requestRender();
+			return { handled: true };
+		}
+
+		return undefined;
 	}
 
 	invalidate(): void {
 		this.ranges = [];
 	}
 
-	private async openDetails(key: ChipKey) {
-		const state = this.getState();
+	private async openPieDetails() {
 		const counts = this.getCounts();
 		const list = (items: string[], max = 20) => {
 			const lines = items.slice(0, max).map((item) => `  ${item}`);
 			if (items.length > max) lines.push(`  … ${items.length - max} more`);
 			return lines.length > 0 ? lines : ['  (none)'];
 		};
-		let title: string;
-		let lines: string[];
-
-		if (key === 'pie') {
-			title = 'pie';
-			lines = [
-				'package: @megorich/pie',
-				`extensions: ${counts.extensions}`,
-				`skills: ${counts.skills}`,
-				`mcp: ${counts.mcp}`,
-				'',
-				'extension paths:',
-				...list(counts.extensionPaths)
-			];
-		} else if (key === 'rawlog') {
-			title = 'raw-log';
-			lines = [
-				`status: ${state.broken ? 'ERROR' : state.enabled ? 'ON' : 'OFF'}`,
-				`file: ${state.logFile ?? '(none)'}`,
-				`dir: ${state.logDir ?? '(none)'}`,
-				`session: ${state.sessionId}`
-			];
-		} else {
-			title = 'loaded resources';
-			lines = [
-				`extensions (${counts.extensions})`,
-				...(counts.extensionPaths.length > 0
-					? counts.extensionPaths.map((path) => `  ${path}`)
-					: ['  (none)']),
-				'',
-				`skills (${counts.skills})`,
-				...(counts.skillNames.length > 0
-					? counts.skillNames.map((name) => `  ${name}`)
-					: ['  (none)']),
-				'',
-				`mcp (${counts.mcp})`,
-				...(counts.mcpNames.length > 0 ? counts.mcpNames.map((name) => `  ${name}`) : ['  (none)'])
-			];
-		}
+		const lines = [
+			'package: @megorich/pie',
+			`extensions: ${counts.extensions}`,
+			`skills: ${counts.skills}`,
+			`mcp: ${counts.mcp}`,
+			'',
+			'extension paths:',
+			...list(counts.extensionPaths)
+		];
 
 		await this.ctx.ui.custom<void>(
 			(_tui, theme, _keybindings, done) =>
-				new DetailsOverlay(theme, title, lines, () => done(undefined)),
+				new DetailsOverlay(theme, 'pie', lines, () => done(undefined)),
 			{
 				overlay: true,
 				overlayOptions: {
