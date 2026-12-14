@@ -174,7 +174,7 @@ export class PieStatusWidget implements Component {
 		};
 
 		const statusBg = 'toolPendingBg';
-		const pieStyled = this.theme.bg(statusBg, this.theme.bold(this.theme.fg('accent', piePlain)));
+		const pieStyled = this.theme.bold(this.theme.fg('accent', piePlain));
 		const rawStyled =
 			state.enabled || state.broken
 				? this.theme.bg('selectedBg', this.theme.fg(rawColor, rawPlain))

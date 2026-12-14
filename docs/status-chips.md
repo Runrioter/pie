@@ -48,7 +48,7 @@ padding or blank lines; the bar spans the full terminal width.
   - MCP servers are derived from extension registrations and `mcp__<server>__`
     tool names.
 - Colors come from the active theme: `toolErrorBg`, `searchMatchBg`,
-  `toolSuccessBg`, and `toolPendingBg` for the bar background. `pie` and
-  `raw-log OFF` use `toolPendingBg`; `raw-log ON/ERROR` uses `selectedBg`; no
-  colors are hard-coded.
+  `toolSuccessBg`, and `toolPendingBg` for the bar background. `pie` has no chip
+  background; `raw-log OFF` uses `toolPendingBg`; `raw-log ON/ERROR` uses
+  `selectedBg`; no colors are hard-coded.
 - The widget is cleared on session shutdown and recreated on session start.

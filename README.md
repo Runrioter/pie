@@ -57,10 +57,11 @@ The widget is a single line with no extra blank lines or outer padding.
 - `ext`, `skill`, `mcp`: expand their names horizontally inline. Click the chip
   again or the expanded names to collapse. Names are shown as `(name, name)` or
   `(none)`. Use `‹`/`›` to scroll long lists.
-- The ext/skill/mcp chips use red/yellow/green theme backgrounds. `pie` and
-  `raw-log OFF` use the bar's default `toolPendingBg`; `raw-log ON/ERROR` uses
-  `selectedBg`. The middle gap also uses `toolPendingBg` so the bar reads as one
-  surface. The bar spans the full terminal width with no outer padding.
+- The ext/skill/mcp chips use red/yellow/green theme backgrounds. `pie` has no
+  chip background; `raw-log OFF` uses the bar's default `toolPendingBg`;
+  `raw-log ON/ERROR` uses `selectedBg`. The middle gap also uses `toolPendingBg`
+  so the rest of the bar reads as one surface. The bar spans the full terminal
+  width with no outer padding.
 - Names are display-only. The default footer is left intact; raw-log state is
   shown only in the chip, not duplicated in the footer.
 

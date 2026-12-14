@@ -42,11 +42,11 @@ test('collectLoadedCounts counts extensions, skills, and MCP servers', () => {
 
 test('PieStatusWidget renders connected chips and expands horizontally', async () => {
 	const tui = { terminal: { rows: 40 }, requestRender() {} } as any;
-	const backgrounds: string[] = [];
+	const backgrounds: { color: string; text: string }[] = [];
 	const theme = {
 		fg: (_color: string, text: string) => text,
 		bg: (color: string, text: string) => {
-			backgrounds.push(color);
+			backgrounds.push({ color, text });
 			return text;
 		},
 		bold: (text: string) => text
@@ -97,7 +97,8 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	assert.equal(line[0], 'p');
 	assert.equal(line.at(-1), '1');
 	assert.ok(line.indexOf('ext: 2') > line.indexOf('raw-log ON') + 'raw-log ON'.length + 5);
-	assert.ok(backgrounds.includes('toolPendingBg'));
+	assert.ok(backgrounds.some(({ color }) => color === 'toolPendingBg'));
+	assert.ok(!backgrounds.some(({ text }) => text.includes('pie >')));
 
 	const click = (x: number, y = 0) => {
 		widget.render(120);
