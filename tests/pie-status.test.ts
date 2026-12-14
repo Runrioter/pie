@@ -85,13 +85,13 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 	);
 
 	const rendered = widget.render(120);
-	assert.equal(rendered.length, 3);
-	assert.equal(rendered[0], '');
-	assert.equal(rendered[2], '');
-	const line = rendered[1];
-	assert.ok(line.includes(' pie raw-log ON ext 2 skill 3 mcp 1 '));
+	assert.equal(rendered.length, 1);
+	const line = rendered[0];
+	assert.ok(line.startsWith(' pie raw-log ON'));
+	assert.ok(line.endsWith('ext 2 skill 3 mcp 1 '));
+	assert.ok(line.indexOf('ext 2') > line.indexOf('raw-log ON') + 'raw-log ON'.length + 5);
 
-	const click = (x: number, y = 1) => {
+	const click = (x: number, y = 0) => {
 		widget.render(120);
 		return widget.handleMouse({
 			type: 'click',
@@ -101,15 +101,21 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 			screenX: x,
 			screenY: y,
 			width: 120,
-			height: 3,
+			height: 1,
 			shift: false,
 			alt: false,
 			ctrl: false
 		});
 	};
+	const clickText = (text: string) => {
+		const current = widget.render(120)[0];
+		const index = current.indexOf(text);
+		assert.ok(index >= 0, `missing ${text}`);
+		return click(index);
+	};
 
 	// pie opens the package details overlay
-	click(1);
+	clickText('pie');
 	await new Promise((resolve) => setImmediate(resolve));
 	assert.ok(captured);
 	assert.equal(captured.options.overlay, true);
@@ -118,29 +124,29 @@ test('PieStatusWidget renders connected chips and expands horizontally', async (
 
 	// raw-log toggles instead of opening an overlay
 	captured = undefined;
-	click(6);
+	clickText('raw-log ON');
 	await new Promise((resolve) => setImmediate(resolve));
 	assert.equal(toggled, 1);
 	assert.equal(captured, undefined);
 
 	// ext expands inline, then collapses
-	click(18);
-	let expanded = widget.render(120)[1];
+	clickText('ext 2');
+	let expanded = widget.render(120)[0];
 	assert.ok(expanded.includes('raw-log.ts'));
 	assert.ok(expanded.includes('file-lines.ts'));
 	assert.equal(captured, undefined);
 
-	click(18);
-	expanded = widget.render(120)[1];
+	clickText('ext 2');
+	expanded = widget.render(120)[0];
 	assert.ok(!expanded.includes('raw-log.ts'));
 	assert.ok(expanded.includes('ext 2'));
 
 	// skill and mcp expand their own lists
-	click(24);
-	assert.ok(widget.render(120)[1].includes('foo'));
-	click(24);
-	click(32);
-	assert.ok(widget.render(120)[1].includes('jira'));
+	clickText('skill 3');
+	assert.ok(widget.render(120)[0].includes('foo'));
+	clickText('skill 3');
+	clickText('mcp 1');
+	assert.ok(widget.render(120)[0].includes('jira'));
 });
 
 test('PieStatusWidget scrolls a long inline list horizontally', () => {
@@ -186,29 +192,32 @@ test('PieStatusWidget scrolls a long inline list horizontally', () => {
 			type: 'click',
 			button: 'left',
 			x,
-			y: 1,
+			y: 0,
 			screenX: x,
-			screenY: 1,
+			screenY: 0,
 			width: 60,
-			height: 3,
+			height: 1,
 			shift: false,
 			alt: false,
 			ctrl: false
 		});
 	};
 
-	// Expand ext. The base line is " pie raw-log OFF ext 6 skill 0 mcp 0 ".
-	click(18);
-	let line = widget.render(60)[1];
+	// Expand ext. The base line is right-aligned: " pie raw-log OFF ... ext 6 skill 0 mcp 0 ".
+	const base = widget.render(60)[0];
+	const extIndex = base.indexOf('ext 6');
+	assert.ok(extIndex >= 0);
+	click(extIndex);
+	let line = widget.render(60)[0];
 	assert.ok(line.includes('›'));
 
 	for (let i = 0; i < 100; i++) {
-		line = widget.render(60)[1];
+		line = widget.render(60)[0];
 		const arrow = line.indexOf('›');
 		if (arrow < 0) break;
 		click(arrow);
 	}
 
-	line = widget.render(60)[1];
+	line = widget.render(60)[0];
 	assert.ok(line.includes('zeta.ts'));
 });

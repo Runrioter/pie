@@ -4,11 +4,13 @@ A clickable status line shown below the editor. Part of
 [`@megorich/pie`](../README.md).
 
 ```text
- pie raw-log ON ext 2 skill 3 mcp 1
+ pie raw-log ON                         ext 2 skill 3 mcp 1
 ```
 
-Chips are adjacent with no gaps between their backgrounds. The line has one
-blank line above and below, plus one column of left/right padding.
+The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
+Chips within each group are adjacent with no gaps. The space between the two
+groups flexes with the terminal width. The widget is a single line with no extra
+blank lines or outer padding.
 
 ## Chips
 

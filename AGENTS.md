@@ -148,13 +148,15 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   add an `input` transform separately.
 - `extensions/lib/pie-status-widget.ts` registers a clickable status widget with
   `ctx.ui.setWidget(..., { placement: "belowEditor" })` in `session_start`. It
-  shows `pie`, raw-log state, and `ext`/`skill`/`mcp` chips. Chips are adjacent
-  with no gaps; ext/skill/mcp use `toolErrorBg`/`searchMatchBg`/`toolSuccessBg`.
-  Clicking `raw-log` toggles logging; clicking `ext`/`skill`/`mcp` expands names
-  horizontally inline with `‹`/`›` scrolling. Names are display-only. Clicking
-  `pie` opens a details overlay via `ctx.ui.custom({ overlay: true })`. The
-  widget adds one blank line above/below and one column of left/right padding.
-  Mouse clicks require fullscreen mode; the default footer is left intact.
+  shows `pie`, raw-log state, and `ext`/`skill`/`mcp` chips. The left group is
+  `pie` + `raw-log`; `ext`/`skill`/`mcp` are right-aligned. Chips within each
+  group are adjacent with no gaps; ext/skill/mcp use
+  `toolErrorBg`/`searchMatchBg`/`toolSuccessBg`. Clicking `raw-log` toggles
+  logging; clicking `ext`/`skill`/`mcp` expands names horizontally inline with
+  `‹`/`›` scrolling. Names are display-only. Clicking `pie` opens a details
+  overlay via `ctx.ui.custom({ overlay: true })`. The widget is a single line
+  with no blank lines or outer padding. Mouse clicks require fullscreen mode;
+  the default footer is left intact.
   Do not call `ctx.ui.setStatus` for raw-log state; the chip is the only status
   display, so the default footer does not duplicate it.
 - Counts are best-effort: extensions come from extension commands, tools, MCP

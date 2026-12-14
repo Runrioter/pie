@@ -164,7 +164,7 @@ export class PieStatusWidget implements Component {
 				? 'success'
 				: 'dim';
 
-		const innerWidth = Math.max(1, width - 2);
+		const contentWidth = Math.max(1, width);
 		const piePlain = ' pie ';
 		const rawPlain = `raw-log ${rawStatus} `;
 		const basePlain: Record<Category, string> = {
@@ -176,39 +176,47 @@ export class PieStatusWidget implements Component {
 		const pieStyled = this.theme.bg('selectedBg', this.theme.fg('accent', piePlain));
 		const rawStyled = this.theme.bg('selectedBg', this.theme.fg(rawColor, rawPlain));
 
-		let plain = '';
-		let styled = '';
 		this.ranges = [];
 		this.maxScroll = 0;
 
-		const add = (key: string, plainText: string, styledText: string) => {
-			const start = visibleWidth(plain);
-			plain += plainText;
-			styled += styledText;
-			this.ranges.push({ start, end: visibleWidth(plain), key });
-		};
+		// Left group: pie + raw-log.
+		const leftPlain = piePlain + rawPlain;
+		const leftStyled = pieStyled + rawStyled;
+		const leftWidth = visibleWidth(leftPlain);
+		const leftRanges: ChipRange[] = [
+			{ start: 0, end: visibleWidth(piePlain), key: 'pie' },
+			{ start: visibleWidth(piePlain), end: leftWidth, key: 'rawlog' }
+		];
 
-		add('pie', piePlain, pieStyled);
-		add('rawlog', rawPlain, rawStyled);
+		// Right group: ext + skill + mcp, anchored to the right edge.
+		let rightPlain = '';
+		let rightStyled = '';
+		const rightRanges: ChipRange[] = [];
+		const addRight = (key: string, plainText: string, styledText: string) => {
+			const start = visibleWidth(rightPlain);
+			rightPlain += plainText;
+			rightStyled += styledText;
+			rightRanges.push({ start, end: visibleWidth(rightPlain), key });
+		};
 
 		const order: Category[] = ['ext', 'skill', 'mcp'];
 		for (const key of order) {
 			const label = basePlain[key];
 			if (key !== this.expanded) {
 				const background = this.backgroundFor(key);
-				add(key, label, this.theme.bg(background, this.theme.fg('text', label)));
+				addRight(key, label, this.theme.bg(background, this.theme.fg('text', label)));
 				continue;
 			}
 
 			const names = this.namesFor(key, counts);
 			const namesText = names.length > 0 ? names.join(' │ ') : '(none)';
-			const otherWidth =
-				visibleWidth(piePlain) +
-				visibleWidth(rawPlain) +
-				order
-					.filter((other) => other !== key)
-					.reduce((sum, other) => sum + visibleWidth(basePlain[other]), 0);
-			const availableNames = Math.max(4, innerWidth - otherWidth - visibleWidth(label) - 5);
+			const otherRightWidth = order
+				.filter((other) => other !== key)
+				.reduce((sum, other) => sum + visibleWidth(basePlain[other]), 0);
+			const availableNames = Math.max(
+				4,
+				contentWidth - leftWidth - otherRightWidth - visibleWidth(label) - 5
+			);
 			const maxScroll = Math.max(0, visibleWidth(namesText) - availableNames);
 			this.maxScroll = maxScroll;
 			this.scrollOffset = Math.max(0, Math.min(this.scrollOffset, maxScroll));
@@ -220,19 +228,30 @@ export class PieStatusWidget implements Component {
 			const background = this.backgroundFor(key);
 			const style = (text: string) => this.theme.bg(background, this.theme.fg('text', text));
 
-			add(key, label, style(label));
-			if (hasLeft) add(`${key}-left`, '‹ ', style('‹ '));
-			add(`${key}-names`, `${window} `, style(`${window} `));
-			if (hasRight) add(`${key}-right`, '› ', style('› '));
+			addRight(key, label, style(label));
+			if (hasLeft) addRight(`${key}-left`, '‹ ', style('‹ '));
+			addRight(`${key}-names`, `${window} `, style(`${window} `));
+			if (hasRight) addRight(`${key}-right`, '› ', style('› '));
 		}
 
-		const line = truncateToWidth(styled, innerWidth);
-		return ['', truncateToWidth(` ${line} `, width), ''];
+		const rightWidth = visibleWidth(rightPlain);
+		const gap = Math.max(0, contentWidth - leftWidth - rightWidth);
+		const rightOffset = leftWidth + gap;
+		this.ranges = [
+			...leftRanges,
+			...rightRanges.map((range) => ({
+				start: range.start + rightOffset,
+				end: range.end + rightOffset,
+				key: range.key
+			}))
+		];
+
+		return [truncateToWidth(leftStyled + ' '.repeat(gap) + rightStyled, contentWidth)];
 	}
 
 	handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
-		if (event.y !== 1) return undefined;
-		const x = event.x - 1;
+		if (event.y !== 0) return undefined;
+		const x = event.x;
 		if (x < 0) return undefined;
 
 		if (event.type === 'wheel') {
