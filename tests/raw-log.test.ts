@@ -29,6 +29,7 @@ function setup(cwd: string) {
 	>();
 	const flags = new Map<string, { value?: boolean; default?: boolean }>();
 	const notes: [string, string][] = [];
+	const customCalls = { count: 0 };
 	let confirmResult = true;
 	const pi = {
 		registerFlag(name: string, options: { default?: boolean }) {
@@ -36,6 +37,15 @@ function setup(cwd: string) {
 		},
 		getFlag(name: string) {
 			return flags.get(name)?.value ?? flags.get(name)?.default;
+		},
+		getCommands() {
+			return [];
+		},
+		getAllTools() {
+			return [];
+		},
+		getMcpServers() {
+			return [];
 		},
 		registerCommand(
 			name: string,
@@ -59,8 +69,16 @@ function setup(cwd: string) {
 		thinkingLevel: 'high',
 		isIdle: () => false,
 		hasUI: true,
-		sessionManager: { getSessionId: () => 'abcdef12-3456-7890-abcd-ef1234567890' },
+		sessionManager: {
+			getSessionId: () => 'abcdef12-3456-7890-abcd-ef1234567890',
+			getEntries: () => []
+		},
+		getContextUsage: () => undefined,
 		ui: {
+			async custom() {
+				customCalls.count += 1;
+				return undefined;
+			},
 			async confirm() {
 				return confirmResult;
 			},
@@ -87,7 +105,7 @@ function setup(cwd: string) {
 	const setConfirm = (value: boolean) => {
 		confirmResult = value;
 	};
-	return { pi, ctx, flags, notes, emit, command, completions, setConfirm };
+	return { pi, ctx, flags, notes, customCalls, emit, command, completions, setConfirm };
 }
 
 function readRecords(cwd: string): Record<string, any>[] {
@@ -277,9 +295,12 @@ test('cleans existing logs after confirmation', async () => {
 test('routes pie subcommands and help', async () => {
 	const cwd = mkdtempSync(join(tmpdir(), 'raw-log-pie-'));
 	try {
-		const { pi, notes, emit, command } = setup(cwd);
+		const { pi, notes, customCalls, emit, command } = setup(cwd);
 		createRawLogExtension()(pi as unknown as ExtensionAPI);
 		await emit('session_start', { type: 'session_start', reason: 'startup' });
+
+		await command('dashboard');
+		assert.equal(customCalls.count, 1);
 
 		await command('rawlog');
 		assert.ok(notes.some(([type, message]) => type === 'info' && message === 'raw-log OFF'));
@@ -316,7 +337,7 @@ test('completes pie subcommands and options', async () => {
 
 		assert.deepEqual(
 			(await completions(''))?.map((item) => item.value),
-			['rawlog', 'preview', 'help']
+			['rawlog', 'dashboard', 'preview', 'help']
 		);
 		assert.deepEqual(
 			(await completions('rawlog '))?.map((item) => item.value),

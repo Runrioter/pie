@@ -2,7 +2,7 @@
 
 ![pie](assets/pie.png)
 
-Pi extensions by megorich.
+Pi extensions: a searchable dashboard, file previews and raw-log.
 
 ## Install
 
@@ -69,6 +69,19 @@ The widget is a single line with no extra blank lines or outer padding.
 Click handling requires fullscreen mode.
 
 [Full status chips documentation](docs/status-chips.md)
+
+## Dashboard
+
+Run `/pie dashboard` to open a fixed-height, fully bordered overlay:
+
+- search loaded extensions, skills, MCP servers, and user/assistant/tool messages
+- press `Enter` to read the selected message content; tool results are associated
+  with their assistant via `toolCallId` and grouped into its detail
+- cycle filters with `Tab`
+- inspect the pie version, context usage, session token totals, cache hit rate,
+  cost, and message/tool counts
+
+[Full dashboard documentation](docs/dashboard.md)
 
 ## Security
 

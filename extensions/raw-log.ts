@@ -35,6 +35,7 @@ import {
 	type ExtensionContext
 } from '@earendil-works/pi-coding-agent';
 import { openFilePreview } from './lib/file-lines-preview.ts';
+import { openPieDashboard } from './lib/pie-dashboard.ts';
 import {
 	collectLoadedCounts,
 	PIE_STATUS_WIDGET_KEY,
@@ -84,6 +85,7 @@ interface PieHandlers {
 	path(): Promise<void> | void;
 	clean(force: boolean): Promise<void> | void;
 	preview(target?: string): Promise<void> | void;
+	dashboard(): Promise<void> | void;
 	help(text: string): void;
 }
 
@@ -164,6 +166,15 @@ function buildPieCommand(handlers?: PieHandlers): Command {
 		.allowExcessArguments(false)
 		.action(() => {
 			handlers?.help(rawlog.helpInformation());
+		});
+
+	program
+		.command('dashboard')
+		.description('Open the pie dashboard')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(async () => {
+			await handlers?.dashboard();
 		});
 
 	program
@@ -715,6 +726,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 				path: () => showPath(ctx),
 				clean: (force) => cleanLogs(ctx, force),
 				preview: (target) => openFilePreview(ctx, target),
+				dashboard: () => openPieDashboard(ctx, pi),
 				help: (text) => ctx.ui.notify(text.trimEnd(), 'info')
 			});
 			try {
@@ -743,7 +755,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 		});
 
 		pi.registerCommand('pie', {
-			description: 'Pi extensions: raw-log logging and file previews',
+			description: 'Pi extensions: raw-log logging, file previews, and dashboard',
 			getArgumentCompletions: getPieCompletions,
 			handler: async (args, ctx) => {
 				await handlePieCommand(ctx, args);

@@ -5,8 +5,9 @@ Instructions for coding agents working on `@megorich/pie`.
 ## Project overview
 
 `@megorich/pie` is a Pi package containing `raw-log`, an opt-in logger for raw
-model I/O, and `file-lines`, a TUI preview for `@file:line` / `@file:start-end`.
-Pi loads both through the `pi.extensions` manifest in `package.json`.
+model I/O, `file-lines`, a TUI preview for `@file:line` / `@file:start-end`, and
+a searchable dashboard overlay for resources, messages, and token usage. Pi loads
+the extensions through the `pi.extensions` manifest in `package.json`.
 
 The package is published to npm. Releases are published from GitHub Actions
 using npm Trusted Publishing. `package.json` sets `pi.image` to the GitHub-hosted
@@ -16,16 +17,19 @@ gallery and `pi.changelogPath` to `./CHANGELOG.md`.
 ## Repository layout
 
 ```text
-extensions/raw-log.ts             Pi extension factory and runtime state
+extensions/raw-log.ts             Pi extension factory, runtime state, commands, dashboard command
 extensions/file-lines.ts          TUI @file:line / @file:start-end preview
 extensions/lib/file-lines-preview.ts Scrollable overlay preview + shared readLines
 extensions/lib/pie-status-widget.ts Clickable status chips + details overlay
+extensions/lib/pie-dashboard.ts   Searchable dashboard overlay + messages/token usage
+extensions/lib/pie-dashboard-helpers.ts Pure dashboard filtering/usage helpers
 extensions/lib/raw-log-helpers.ts Pure helpers (redaction, serialization, etc.)
 extensions/lib/file-lines-helpers.ts Pure file-line parsing/formatting helpers
 tests/raw-log-helpers.test.ts     Helper unit tests
 tests/raw-log.test.ts             Fake pi/ctx integration tests
 tests/file-lines.test.ts          File-line preview tests
 tests/pie-status.test.ts          Status chip and count tests
+tests/pie-dashboard.test.ts       Dashboard helper/component tests
 .github/workflows/ci.yml          CI on Node 22, 24, and 26
 .github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
 .github/dependabot.yml            npm and GitHub Actions updates
@@ -35,6 +39,7 @@ README.md                         Package overview and extension links
 docs/raw-log.md                   raw-log usage and record format
 docs/file-lines.md                file-lines inline/overlay usage
 docs/status-chips.md              status chip usage and counts
+docs/dashboard.md                 dashboard search, messages, and token usage
 assets/pie.png                    Gallery preview image
 assets/pie.svg                    Source for the gallery image
 TODO.md                           Known gaps and remaining work
@@ -101,6 +106,7 @@ expects a file or package; use `pi --approve` or
 /pie rawlog clean [--force]   Delete existing logs
 /pie rawlog help              Show rawlog help
 /pie preview [file[:range]]   Open a scrollable file preview
+/pie dashboard                Open the pie dashboard
 ```
 
 Parsing uses `commander`. The command tree is built in `buildPieCommand`.
@@ -154,6 +160,16 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - Inline previews do not rewrite the prompt. The overlay applies the selected
   range to the editor token on `Enter`. If the model should receive the lines,
   add an `input` transform separately.
+- `extensions/lib/pie-dashboard.ts` is opened by `/pie dashboard` in
+  `raw-log.ts` and uses a centered, fully bordered
+  `ctx.ui.custom({ overlay: true })` dashboard. It searches loaded
+  ext/skill/MCP resources and user/assistant/tool messages, cycles filters with
+  `Tab`, opens message details with `Enter`, associates tool results with their
+  assistant via `toolCallId`, and shows context usage,
+  the pie version, session token totals, cache hit rate, cost, and message/tool
+  counts. Token
+  totals are computed from `ctx.sessionManager.getEntries()`; context usage comes
+  from `ctx.getContextUsage()`. The `dashboardOpen` guard prevents stacking.
 - `extensions/lib/pie-status-widget.ts` registers a clickable status widget with
   `ctx.ui.setWidget(..., { placement: "belowEditor" })` in `session_start`. It
   shows a bold `🥧 pie` chip, raw-log state, and `ext: N`/`skill: N`/`mcp: N` chips. The left
@@ -211,9 +227,10 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 ## Testing
 
 - Add tests for every behavior change.
-- Put pure logic in `extensions/lib/raw-log-helpers.ts` or
-  `extensions/lib/file-lines-helpers.ts` and add unit tests in
-  `tests/raw-log-helpers.test.ts` or `tests/file-lines.test.ts`.
+- Put pure logic in `extensions/lib/raw-log-helpers.ts`,
+  `extensions/lib/file-lines-helpers.ts`, or
+  `extensions/lib/pie-dashboard-helpers.ts` and add unit tests in the matching
+  helper test file.
 - Integration tests use a fake `pi`/`ctx` in `tests/raw-log.test.ts`.
   `ctx.isIdle`, `ctx.hasUI`, and `ui.confirm` are mutable for test scenarios.
 - File-line preview tests live in `tests/file-lines.test.ts`; they fake
@@ -222,6 +239,10 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - Status chip tests live in `tests/pie-status.test.ts`; they cover resource
   counts, chip rendering, raw-log toggling, horizontal expansion/scrolling, and
   the pie details overlay.
+- Dashboard tests live in `tests/pie-dashboard.test.ts`; they cover resource
+  and message filtering, message content extraction, tool-result association,
+  session usage aggregation, formatting, overlay rendering, detail
+  opening/closing, search, filter cycling, and closing.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
   `format:check` on Node 22, 24, and 26.
