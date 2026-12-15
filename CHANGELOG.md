@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.0](https://github.com/Runrioter/pie/compare/v0.5.0...v0.6.0) (2026-12-15)
+
+### Features
+
+- add searchable pie dashboard ([d5107f6](https://github.com/Runrioter/pie/commit/d5107f6c4c9e2de0256efa92dc2a1448008eba05))
+
+### Bug Fixes
+
+- use GitHub-hosted gallery image ([30d5f1d](https://github.com/Runrioter/pie/commit/30d5f1d83d31ebd4e972d3ac648ba8f8c53e857c))
+
 ## [0.5.0](https://github.com/Runrioter/pie/compare/v0.4.1...v0.5.0) (2026-12-14)
 
 ### Features
