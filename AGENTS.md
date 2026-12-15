@@ -9,8 +9,9 @@ model I/O, and `file-lines`, a TUI preview for `@file:line` / `@file:start-end`.
 Pi loads both through the `pi.extensions` manifest in `package.json`.
 
 The package is published to npm. Releases are published from GitHub Actions
-using npm Trusted Publishing. `package.json` sets `pi.image` to
-`./assets/pie.png` for the gallery and `pi.changelogPath` to `./CHANGELOG.md`.
+using npm Trusted Publishing. `package.json` sets `pi.image` to the GitHub-hosted
+`https://raw.githubusercontent.com/Runrioter/pie/main/assets/pie.png` for the
+gallery and `pi.changelogPath` to `./CHANGELOG.md`.
 
 ## Repository layout
 

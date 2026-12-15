@@ -38,7 +38,7 @@
 			"./extensions/raw-log.ts",
 			"./extensions/file-lines.ts"
 		],
-		"image": "./assets/pie.png",
+		"image": "https://raw.githubusercontent.com/Runrioter/pie/main/assets/pie.png",
 		"changelogPath": "./CHANGELOG.md"
 	},
 	"scripts": {
