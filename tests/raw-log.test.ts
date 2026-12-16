@@ -302,6 +302,12 @@ test('routes pie subcommands and help', async () => {
 		await command('dashboard');
 		assert.equal(customCalls.count, 1);
 
+		await command('side');
+		assert.equal(customCalls.count, 2);
+
+		await command('side what is TCP?');
+		assert.equal(customCalls.count, 3);
+
 		await command('rawlog');
 		assert.ok(notes.some(([type, message]) => type === 'info' && message === 'raw-log OFF'));
 
@@ -337,7 +343,7 @@ test('completes pie subcommands and options', async () => {
 
 		assert.deepEqual(
 			(await completions(''))?.map((item) => item.value),
-			['rawlog', 'dashboard', 'preview', 'help']
+			['rawlog', 'dashboard', 'side', 'preview', 'help']
 		);
 		assert.deepEqual(
 			(await completions('rawlog '))?.map((item) => item.value),

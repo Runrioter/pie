@@ -4,7 +4,7 @@ A clickable status line shown below the editor. Part of
 [`@megorich/pie`](../README.md).
 
 ```text
-🥧 pie  raw-log ✔                    ext: 2 skill: 3 mcp: 1
+🥧 pie  raw-log ✔                    ext: 3 skill: 1 mcp: 1
 ```
 
 The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
@@ -29,7 +29,7 @@ padding or blank lines; the bar spans the full terminal width.
 - Click `raw-log` to toggle logging. `ERROR` retries enabling.
 - Click `ext`, `skill`, or `mcp` to expand its names horizontally in the same
   line. Names are wrapped in parentheses and comma-separated, for example
-  `ext: 2 (raw-log.ts, file-lines.ts)`; empty lists show `(none)`. Click the same
+  `ext: 3 (raw-log.ts, file-lines.ts, side.ts)`; empty lists show `(none)`. Click the same
   chip again or click the expanded names to collapse it.
 - When a list is wider than the available space, use the `‹` / `›` arrows or the
   mouse wheel over the expanded chip to scroll horizontally.

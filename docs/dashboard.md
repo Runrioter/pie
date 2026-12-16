@@ -11,17 +11,21 @@ Type to filter loaded extensions, skills, MCP servers, and session messages
 
 ```text
 Search: raw
-Filter: all  Tab to cycle
+Filter: [all] ext skill mcp  Tab to cycle
 › ext    raw-log.ts  /extensions/raw-log.ts
   user   user  show me the raw log status
   asst   assistant  The raw log is currently enabled.
 ```
 
+- The filter line lists all options (`all`, `ext`, `skill`, `mcp`) with the active
+  one highlighted.
 - `Tab` cycles `all` → `ext` → `skill` → `mcp`.
 - `↑` / `↓` move the selection.
 - `PageUp` / `PageDown` move by a page.
-- `Home` / `End` jump to the first or last match.
+- `←` / `→` and `Home` / `End` move the search cursor.
 - `Backspace` edits the search query; `Ctrl+U` clears it.
+- The search field shows a placeholder when empty; it disappears as soon as you
+  type.
 - `Enter` opens the selected item; for messages it shows the full content.
 - `Esc` in the detail view returns to the dashboard; `Esc` in the dashboard
   closes the overlay.

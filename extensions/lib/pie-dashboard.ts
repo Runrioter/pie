@@ -7,6 +7,7 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import {
 	type Component,
+	Input,
 	type TUI,
 	matchesKey,
 	truncateToWidth,
@@ -61,7 +62,7 @@ export class PieDashboardOverlay implements Component {
 	private readonly sessionId: string;
 	private readonly version: string;
 	private readonly done: () => void;
-	private query = '';
+	private readonly input: Input;
 	private filter: 'all' | DashboardKind = 'all';
 	private contentWidth = 80;
 	private selected = 0;
@@ -89,10 +90,16 @@ export class PieDashboardOverlay implements Component {
 		this.sessionId = sessionId;
 		this.version = version;
 		this.done = done;
+		this.input = new Input({
+			prompt: theme.fg('accent', 'Search: '),
+			placeholder: 'type to search resources / messages',
+			placeholderStyle: (text) => theme.fg('dim', text)
+		});
+		this.input.focused = true;
 	}
 
 	private filtered(): DashboardResource[] {
-		return filterDashboardResources(this.resources, this.query).filter(
+		return filterDashboardResources(this.resources, this.input.getValue()).filter(
 			(resource) => this.filter === 'all' || resource.kind === this.filter
 		);
 	}
@@ -174,13 +181,18 @@ export class PieDashboardOverlay implements Component {
 		const filtered = this.filtered();
 		const lines = this.tokenLines();
 
-		const search = this.query
-			? `${this.theme.fg('accent', 'Search: ')}${this.query}${this.theme.fg('accent', '▌')}`
-			: `${this.theme.fg('accent', 'Search: ')}${this.theme.fg('dim', 'type to search resources / messages')}${this.theme.fg('accent', '▌')}`;
-		lines.push(this.line(search));
+		const searchLines = this.input.render(this.contentWidth);
+		for (const searchLine of searchLines) {
+			lines.push(this.line(searchLine));
+		}
+		const filterLabel = FILTERS.map((filter) =>
+			filter === this.filter
+				? this.theme.bold(this.theme.fg('accent', `[${filter}]`))
+				: this.theme.fg('dim', filter)
+		).join(' ');
 		lines.push(
 			this.line(
-				`${this.theme.fg('dim', 'Filter:')} ${this.filter}  ${this.theme.fg('dim', 'Tab to cycle')}`
+				`${this.theme.fg('dim', 'Filter:')} ${filterLabel}  ${this.theme.fg('dim', 'Tab to cycle')}`
 			)
 		);
 
@@ -322,41 +334,18 @@ export class PieDashboardOverlay implements Component {
 			this.tui.requestRender();
 			return;
 		}
-		if (matchesKey(data, 'home')) {
+		const before = this.input.getValue();
+		this.input.handleInput(data);
+		if (this.input.getValue() !== before) {
 			this.selected = 0;
 			this.scrollTop = 0;
-			this.tui.requestRender();
-			return;
 		}
-		if (matchesKey(data, 'end')) {
-			this.selected = Math.max(0, this.filtered().length - 1);
-			this.ensureSelectionVisible();
-			this.tui.requestRender();
-			return;
-		}
-		if (matchesKey(data, 'backspace')) {
-			this.query = [...this.query].slice(0, -1).join('');
-			this.selected = 0;
-			this.scrollTop = 0;
-			this.tui.requestRender();
-			return;
-		}
-		if (matchesKey(data, 'ctrl+u')) {
-			this.query = '';
-			this.selected = 0;
-			this.scrollTop = 0;
-			this.tui.requestRender();
-			return;
-		}
-		if (data.length > 0 && !data.startsWith('\x1b') && !/[\x00-\x1f\x7f]/.test(data)) {
-			this.query += data;
-			this.selected = 0;
-			this.scrollTop = 0;
-			this.tui.requestRender();
-		}
+		this.tui.requestRender();
 	}
 
-	invalidate(): void {}
+	invalidate(): void {
+		this.input.invalidate();
+	}
 }
 
 function readPieVersion(): string {

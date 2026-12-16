@@ -1,7 +1,7 @@
 {
 	"name": "@megorich/pie",
 	"version": "0.6.0",
-	"description": "Pi extensions: a searchable dashboard, file previews and raw-log.",
+	"description": "Pi extensions: a searchable dashboard, side chat, file previews and raw-log.",
 	"license": "MIT",
 	"author": "Runrioter <runrioter@gmail.com>",
 	"type": "module",
@@ -17,6 +17,9 @@
 		"pi-package",
 		"pi",
 		"pi-extension",
+		"dashboard",
+		"side-chat",
+		"status-chips",
 		"raw-log",
 		"logging",
 		"file-preview",
@@ -36,14 +39,15 @@
 	"pi": {
 		"extensions": [
 			"./extensions/raw-log.ts",
-			"./extensions/file-lines.ts"
+			"./extensions/file-lines.ts",
+			"./extensions/side.ts"
 		],
 		"image": "https://raw.githubusercontent.com/Runrioter/pie/main/assets/pie.png",
 		"changelogPath": "./CHANGELOG.md"
 	},
 	"scripts": {
 		"check": "tsc --noEmit",
-		"test": "node --experimental-strip-types --test tests/raw-log-helpers.test.ts tests/raw-log.test.ts tests/file-lines.test.ts tests/pie-status.test.ts tests/pie-dashboard.test.ts",
+		"test": "node --experimental-strip-types --test tests/raw-log-helpers.test.ts tests/raw-log.test.ts tests/file-lines.test.ts tests/pie-status.test.ts tests/pie-dashboard.test.ts tests/side.test.ts",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"prepublishOnly": "npm run check && npm test && npm run format:check"

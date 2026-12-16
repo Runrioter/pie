@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ContextUsage, SessionEntry } from '@earendil-works/pi-coding-agent';
+import { stripTerminalSequences, visibleWidth } from '@earendil-works/pi-tui';
 import { PieDashboardOverlay } from '../extensions/lib/pie-dashboard.ts';
 import {
 	buildDashboardMessages,
@@ -237,7 +238,7 @@ test('PieDashboardOverlay renders and filters resources', () => {
 	const fixedHeight = lines.length;
 	assert.ok(lines[0]?.startsWith('┌'));
 	assert.ok(lines.at(-1)?.startsWith('└'));
-	assert.ok(lines.every((line) => line.length === 100));
+	assert.ok(lines.every((line) => visibleWidth(line) === 100));
 	let text = lines.join('\n');
 	assert.ok(text.includes('pie dashboard'));
 	assert.ok(text.includes('v0.5.0'));
@@ -246,10 +247,13 @@ test('PieDashboardOverlay renders and filters resources', () => {
 	assert.ok(text.includes('jira'));
 	assert.ok(text.includes('context'));
 	assert.ok(text.includes('tokens'));
+	assert.ok(text.includes('Filter: [all] ext skill mcp'));
+	assert.ok(stripTerminalSequences(text).includes('type to search resources / messages'));
 
 	overlay.handleInput('jira');
 	text = overlay.render(100).join('\n');
 	assert.ok(text.includes('jira'));
+	assert.ok(!stripTerminalSequences(text).includes('type to search resources / messages'));
 	assert.ok(!text.includes('raw-log.ts'));
 
 	overlay.handleInput('zzzz');
@@ -260,7 +264,7 @@ test('PieDashboardOverlay renders and filters resources', () => {
 	overlay.handleInput('\x15');
 	overlay.handleInput('\t');
 	text = overlay.render(100).join('\n');
-	assert.ok(text.includes('Filter: ext'));
+	assert.ok(text.includes('Filter: all [ext] skill mcp'));
 	assert.ok(text.includes('raw-log.ts'));
 	assert.ok(!text.includes('jira'));
 

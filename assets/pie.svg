@@ -52,61 +52,100 @@
   <!-- title -->
   <text x="210" y="174" class="sans text" font-size="110" font-weight="750" letter-spacing="-5">pie</text>
   <text x="98" y="318" class="sans muted" font-size="34" font-weight="500" letter-spacing="0.5">Pi extensions by megorich</text>
-  <text x="98" y="365" class="sans dim" font-size="24">raw logging · file previews · status chips</text>
+  <text x="98" y="365" class="sans dim" font-size="24">dashboard · side chat · status chips</text>
 
   <!-- feature pills -->
-  <g transform="translate(98 410)">
-    <rect width="196" height="48" rx="24" fill="#171d33" stroke="#2b3354"/>
+  <g transform="translate(98 400)">
+    <rect width="190" height="48" rx="24" fill="#171d33" stroke="#2b3354"/>
     <circle cx="24" cy="24" r="5" fill="#c084fc"/>
-    <text x="42" y="31" class="mono text" font-size="20">raw-log</text>
+    <text x="42" y="31" class="mono text" font-size="19">dashboard</text>
   </g>
-  <g transform="translate(310 410)">
-    <rect width="214" height="48" rx="24" fill="#171d33" stroke="#2b3354"/>
+  <g transform="translate(302 400)">
+    <rect width="130" height="48" rx="24" fill="#171d33" stroke="#2b3354"/>
+    <circle cx="24" cy="24" r="5" fill="#2dd4bf"/>
+    <text x="42" y="31" class="mono text" font-size="19">side</text>
+  </g>
+  <g transform="translate(98 458)">
+    <rect width="160" height="48" rx="24" fill="#171d33" stroke="#2b3354"/>
+    <circle cx="24" cy="24" r="5" fill="#c084fc"/>
+    <text x="42" y="31" class="mono text" font-size="19">raw-log</text>
+  </g>
+  <g transform="translate(272 458)">
+    <rect width="180" height="48" rx="24" fill="#171d33" stroke="#2b3354"/>
     <circle cx="24" cy="24" r="5" fill="#7aa2f7"/>
-    <text x="42" y="31" class="mono text" font-size="20">file-lines</text>
+    <text x="42" y="31" class="mono text" font-size="19">file-lines</text>
   </g>
 
-  <!-- terminal card -->
+  <!-- dashboard card -->
   <g filter="url(#cardShadow)">
-    <rect x="636" y="92" width="474" height="446" rx="24" fill="#0c101c" stroke="#2b3354" stroke-width="1.5"/>
+    <rect x="636" y="92" width="474" height="270" rx="22" fill="#0c101c" stroke="#2b3354" stroke-width="1.5"/>
   </g>
-  <rect x="636" y="92" width="474" height="54" rx="24" fill="#11162a"/>
-  <rect x="636" y="122" width="474" height="24" fill="#11162a"/>
-  <circle cx="664" cy="119" r="6" fill="#ff6b6b"/>
-  <circle cx="684" cy="119" r="6" fill="#ffd166"/>
-  <circle cx="704" cy="119" r="6" fill="#2dd4bf"/>
-  <text x="1064" y="126" text-anchor="end" class="mono dim" font-size="15">pi</text>
+  <rect x="636" y="92" width="474" height="42" rx="22" fill="#11162a"/>
+  <rect x="636" y="114" width="474" height="20" fill="#11162a"/>
+  <circle cx="660" cy="113" r="5" fill="#ff6b6b"/>
+  <circle cx="677" cy="113" r="5" fill="#ffd166"/>
+  <circle cx="694" cy="113" r="5" fill="#2dd4bf"/>
+  <text x="1090" y="118" text-anchor="end" class="mono dim" font-size="13">dashboard</text>
 
-  <!-- terminal content -->
-  <text x="664" y="186" class="mono muted" font-size="19">$ pi --pie-rawlog</text>
-  <text x="664" y="218" class="mono text" font-size="19">/pie rawlog status</text>
-  <!-- status line -->
-  <rect x="732" y="236" width="350" height="30" fill="#151b2a"/>
-  <text x="664" y="256" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="18">🥧</text>
-  <text x="696" y="256" class="mono" font-size="16" font-weight="700" fill="#c084fc">pie</text>
+  <text x="656" y="160" class="mono" font-size="17" font-weight="700" fill="#c084fc">🥧 pie dashboard</text>
+  <text x="850" y="160" class="mono dim" font-size="13">v0.6.0</text>
+  <text x="656" y="184" class="mono dim" font-size="13">context 12.4k / 200k (6.2%) · model claude-sonnet</text>
+  <text x="656" y="206" class="mono dim" font-size="13">tokens in 12.4k · out 1.8k · $0.04 · cache hit 82%</text>
 
-  <rect x="732" y="236" width="102" height="30" fill="#1f3d33"/>
-  <text x="740" y="256" class="mono" font-size="15" fill="#d1fae5">raw-log ✔</text>
+  <rect x="656" y="220" width="430" height="30" rx="8" fill="#171d33" stroke="#3b2b63"/>
+  <text x="668" y="240" class="mono" font-size="14" fill="#c084fc">Search: raw▌</text>
+  <text x="656" y="268" class="mono" font-size="13"><tspan fill="#5d6480">Filter: </tspan><tspan fill="#c084fc" font-weight="700">[all]</tspan><tspan fill="#5d6480"> ext skill mcp  Tab to cycle</tspan></text>
 
-  <rect x="850" y="236" width="72" height="30" fill="#3a2226"/>
-  <text x="858" y="256" class="mono" font-size="15" fill="#fecaca">ext: 2</text>
-  <rect x="922" y="236" width="90" height="30" fill="#3a3520"/>
-  <text x="930" y="256" class="mono" font-size="15" fill="#fde68a">skill: 3</text>
-  <rect x="1012" y="236" width="70" height="30" fill="#1f3d33"/>
-  <text x="1020" y="256" class="mono" font-size="15" fill="#d1fae5">mcp: 1</text>
+  <rect x="656" y="282" width="430" height="24" rx="6" fill="#1a2038"/>
+  <text x="666" y="299" class="mono" font-size="13" fill="#fecaca">› ext</text>
+  <text x="720" y="299" class="mono text" font-size="13">raw-log.ts</text>
+  <text x="850" y="299" class="mono dim" font-size="12">/extensions/raw-log.ts</text>
 
-  <text x="664" y="282" class="mono dim" font-size="18">.pi/logs/raw/2026-…-part1.jsonl</text>
+  <text x="666" y="320" class="mono" font-size="13" fill="#c084fc">  user</text>
+  <text x="720" y="320" class="mono text" font-size="13">user</text>
+  <text x="850" y="320" class="mono dim" font-size="12">show me the raw log status</text>
 
-  <line x1="664" y1="310" x2="1082" y2="310" stroke="#232b45" stroke-width="1"/>
+  <text x="666" y="341" class="mono" font-size="13" fill="#2dd4bf">  asst</text>
+  <text x="720" y="341" class="mono text" font-size="13">assistant</text>
+  <text x="850" y="341" class="mono dim" font-size="12">The raw log is enabled.</text>
 
-  <text x="664" y="348" class="mono text" font-size="19">@extensions/file-lines.ts:89-105</text>
-  <rect x="656" y="366" width="430" height="104" rx="12" fill="#171d33" stroke="#3b2b63"/>
-  <text x="672" y="394" class="mono" font-size="16" fill="#c084fc">  89 │ .helpCommand(false)</text>
-  <text x="672" y="418" class="mono" font-size="16" fill="#c084fc">  90 │ .helpOption(false)</text>
-  <text x="672" y="442" class="mono" font-size="16" fill="#c084fc">  91 │ .allowExcessArguments(false)</text>
+  <text x="666" y="358" class="mono" font-size="12" fill="#7aa2f7">  mcp</text>
+  <text x="720" y="358" class="mono text" font-size="12">jira</text>
+  <text x="850" y="358" class="mono dim" font-size="12">MCP server</text>
 
-  <text x="664" y="504" class="mono dim" font-size="16">↑/↓ · v · Enter apply</text>
-  <text x="1082" y="504" text-anchor="end" class="mono dim" font-size="16">/pie preview</text>
+  <!-- side chat card -->
+  <g filter="url(#cardShadow)">
+    <rect x="636" y="378" width="474" height="130" rx="22" fill="#0c101c" stroke="#2b3354" stroke-width="1.5"/>
+  </g>
+  <rect x="636" y="378" width="474" height="38" rx="22" fill="#11162a"/>
+  <rect x="636" y="398" width="474" height="18" fill="#11162a"/>
+  <circle cx="660" cy="397" r="5" fill="#ff6b6b"/>
+  <circle cx="677" cy="397" r="5" fill="#ffd166"/>
+  <circle cx="694" cy="397" r="5" fill="#2dd4bf"/>
+  <text x="1090" y="402" text-anchor="end" class="mono dim" font-size="13">side</text>
+
+  <text x="656" y="442" class="mono" font-size="15" font-weight="700" fill="#c084fc">🥧 side</text>
+  <text x="750" y="442" class="mono dim" font-size="12">ephemeral · in 120 · out 48</text>
+  <text x="656" y="464" class="mono" font-size="13" fill="#c084fc">You</text>
+  <text x="690" y="464" class="mono text" font-size="13">what is TCP vs UDP?</text>
+  <text x="656" y="486" class="mono" font-size="13" fill="#2dd4bf">Assistant</text>
+  <text x="742" y="486" class="mono text" font-size="13">TCP is connection-oriented; UDP is not.</text>
+  <text x="656" y="500" class="mono dim" font-size="12">Tool: read (read-only files) · no write/edit/bash</text>
+
+  <!-- status chips -->
+  <rect x="636" y="520" width="474" height="28" fill="#151b2a"/>
+  <text x="646" y="540" font-family="Apple Color Emoji, Segoe UI Emoji, sans-serif" font-size="14">🥧</text>
+  <text x="666" y="540" class="mono" font-size="13" font-weight="700" fill="#c084fc">pie</text>
+
+  <rect x="700" y="520" width="88" height="28" fill="#1f3d33"/>
+  <text x="708" y="540" class="mono" font-size="12" fill="#d1fae5">raw-log ✔</text>
+
+  <rect x="910" y="520" width="58" height="28" fill="#3a2226"/>
+  <text x="916" y="540" class="mono" font-size="12" fill="#fecaca">ext: 3</text>
+  <rect x="968" y="520" width="70" height="28" fill="#3a3520"/>
+  <text x="974" y="540" class="mono" font-size="12" fill="#fde68a">skill: 1</text>
+  <rect x="1038" y="520" width="62" height="28" fill="#1f3d33"/>
+  <text x="1044" y="540" class="mono" font-size="12" fill="#d1fae5">mcp: 1</text>
 
   <!-- footer -->
   <text x="98" y="566" class="mono dim" font-size="18">github.com/Runrioter/pie</text>

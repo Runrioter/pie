@@ -4,10 +4,11 @@ Instructions for coding agents working on `@megorich/pie`.
 
 ## Project overview
 
-`@megorich/pie` is a Pi package containing `raw-log`, an opt-in logger for raw
-model I/O, `file-lines`, a TUI preview for `@file:line` / `@file:start-end`, and
-a searchable dashboard overlay for resources, messages, and token usage. Pi loads
-the extensions through the `pi.extensions` manifest in `package.json`.
+`@megorich/pie` is a Pi package containing a searchable dashboard overlay for
+resources, messages, and token usage; `/side`, a temporary read-only side
+conversation; `file-lines`, a TUI preview for `@file:line` / `@file:start-end`;
+and `raw-log`, an opt-in logger for raw model I/O. Pi loads the extensions
+through the `pi.extensions` manifest in `package.json`.
 
 The package is published to npm. Releases are published from GitHub Actions
 using npm Trusted Publishing. `package.json` sets `pi.image` to the GitHub-hosted
@@ -17,12 +18,16 @@ gallery and `pi.changelogPath` to `./CHANGELOG.md`.
 ## Repository layout
 
 ```text
-extensions/raw-log.ts             Pi extension factory, runtime state, commands, dashboard command
+extensions/raw-log.ts             Pi extension factory, runtime state, commands, dashboard/side wiring
 extensions/file-lines.ts          TUI @file:line / @file:start-end preview
+extensions/side.ts                /side temporary side-chat command
 extensions/lib/file-lines-preview.ts Scrollable overlay preview + shared readLines
 extensions/lib/pie-status-widget.ts Clickable status chips + details overlay
 extensions/lib/pie-dashboard.ts   Searchable dashboard overlay + messages/token usage
 extensions/lib/pie-dashboard-helpers.ts Pure dashboard filtering/usage helpers
+extensions/lib/side-chat.ts       Side-chat overlay + in-process model loop
+extensions/lib/side-helpers.ts    Side-chat prompt, types, and formatting helpers
+extensions/lib/side-tools.ts      Side-chat read-only tool definitions
 extensions/lib/raw-log-helpers.ts Pure helpers (redaction, serialization, etc.)
 extensions/lib/file-lines-helpers.ts Pure file-line parsing/formatting helpers
 tests/raw-log-helpers.test.ts     Helper unit tests
@@ -30,6 +35,7 @@ tests/raw-log.test.ts             Fake pi/ctx integration tests
 tests/file-lines.test.ts          File-line preview tests
 tests/pie-status.test.ts          Status chip and count tests
 tests/pie-dashboard.test.ts       Dashboard helper/component tests
+tests/side.test.ts                Side-chat helper/overlay tests
 .github/workflows/ci.yml          CI on Node 22, 24, and 26
 .github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
 .github/dependabot.yml            npm and GitHub Actions updates
@@ -40,6 +46,7 @@ docs/raw-log.md                   raw-log usage and record format
 docs/file-lines.md                file-lines inline/overlay usage
 docs/status-chips.md              status chip usage and counts
 docs/dashboard.md                 dashboard search, messages, and token usage
+docs/side.md                      side-chat usage and controls
 assets/pie.png                    Gallery preview image
 assets/pie.svg                    Source for the gallery image
 TODO.md                           Known gaps and remaining work
@@ -107,6 +114,8 @@ expects a file or package; use `pi --approve` or
 /pie rawlog help              Show rawlog help
 /pie preview [file[:range]]   Open a scrollable file preview
 /pie dashboard                Open the pie dashboard
+/pie side [question]          Open a temporary side conversation
+/side [question]              Alias for /pie side
 ```
 
 Parsing uses `commander`. The command tree is built in `buildPieCommand`.
@@ -160,6 +169,13 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - Inline previews do not rewrite the prompt. The overlay applies the selected
   range to the editor token on `Enter`. If the model should receive the lines,
   add an `input` transform separately.
+- `extensions/side.ts` registers `/side`; `/pie side` is also wired in `raw-log.ts`.
+  `extensions/lib/side-chat.ts` opens a
+  centered, fully bordered overlay and runs an in-process model loop through
+  `ctx.modelRegistry.streamSimple()` with a dedicated general-purpose system
+  prompt. Side messages are ephemeral and never written to the main session.
+  The only tool is `read` (via `createReadTool`); there is no write/edit/bash or
+  web search. The `sideOpen` guard prevents stacking.
 - `extensions/lib/pie-dashboard.ts` is opened by `/pie dashboard` in
   `raw-log.ts` and uses a centered, fully bordered
   `ctx.ui.custom({ overlay: true })` dashboard. It searches loaded
@@ -243,6 +259,9 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   and message filtering, message content extraction, tool-result association,
   session usage aggregation, formatting, overlay rendering, detail
   opening/closing, search, filter cycling, and closing.
+- Side-chat tests live in `tests/side.test.ts`; they cover the read-only tool
+  set, file reading, overlay streaming, tool-call rounds, and command
+  registration.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
   `format:check` on Node 22, 24, and 26.

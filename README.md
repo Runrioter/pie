@@ -2,7 +2,7 @@
 
 ![pie](assets/pie.png)
 
-Pi extensions: a searchable dashboard, file previews and raw-log.
+Pi extensions: a searchable dashboard, side chat, file previews and raw-log.
 
 ## Install
 
@@ -10,6 +10,60 @@ Pi extensions: a searchable dashboard, file previews and raw-log.
 pi install npm:@megorich/pie          # global (~/.pi/agent/settings.json)
 pi install --local npm:@megorich/pie  # project only (.pi/settings.json)
 ```
+
+## Dashboard
+
+Run `/pie dashboard` to open a fixed-height, fully bordered overlay:
+
+- search loaded extensions, skills, MCP servers, and user/assistant/tool messages
+- press `Enter` to read the selected message content; tool results are associated
+  with their assistant via `toolCallId` and grouped into its detail
+- cycle filters with `Tab`
+- inspect the pie version, context usage, session token totals, cache hit rate,
+  cost, and message/tool counts
+
+[Full dashboard documentation](docs/dashboard.md)
+
+## Side chat
+
+Run `/side` or `/pie side` (optionally with a question) to open a temporary,
+read-only side conversation:
+
+- independent from the main coding session and not saved
+- uses the current model and thinking level
+- only tool: `read` (read-only files); no write, edit, bash, or web search
+- `Enter` send, `PageUp`/`PageDown` scroll, `Esc` abort/close
+
+[Full side chat documentation](docs/side.md)
+
+## Status chips
+
+A clickable status line appears below the editor:
+
+```text
+🥧 pie  raw-log ✔                    ext: 3 skill: 1 mcp: 1
+```
+
+The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
+The widget is a single line with no extra blank lines or outer padding.
+
+- `pie`: open package details; the chip text is bold.
+- `raw-log`: toggle logging on/off. `✔` means ON (green), `✘` means OFF
+  (red), and `⚠` means ERROR (red).
+- `ext`, `skill`, `mcp`: expand their names horizontally inline. Click the chip
+  again or the expanded names to collapse. Names are shown as `(name, name)` or
+  `(none)`. Use `‹`/`›` to scroll long lists.
+- The ext/skill/mcp chips use red/yellow/green theme backgrounds. `pie` has no
+  chip background; `raw-log ✔` uses `toolSuccessBg`, while `raw-log ✘` and
+  `raw-log ⚠` use `toolErrorBg`. The middle gap uses `toolPendingBg` so the rest
+  of the bar reads as one surface. The bar spans the full terminal width with no
+  outer padding.
+- Names are display-only. The default footer is left intact; raw-log state is
+  shown only in the chip, not duplicated in the footer.
+
+Click handling requires fullscreen mode.
+
+[Full status chips documentation](docs/status-chips.md)
 
 ## Extensions
 
@@ -40,48 +94,6 @@ TUI preview for `@file:line` and `@file:start-end`.
 Run `/pie preview` for a full-file, scrollable overlay with editable selection.
 
 [Full file-lines documentation](docs/file-lines.md)
-
-## Status chips
-
-A clickable status line appears below the editor:
-
-```text
-🥧 pie  raw-log ✔                    ext: 2 skill: 3 mcp: 1
-```
-
-The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
-The widget is a single line with no extra blank lines or outer padding.
-
-- `pie`: open package details; the chip text is bold.
-- `raw-log`: toggle logging on/off. `✔` means ON (green), `✘` means OFF
-  (red), and `⚠` means ERROR (red).
-- `ext`, `skill`, `mcp`: expand their names horizontally inline. Click the chip
-  again or the expanded names to collapse. Names are shown as `(name, name)` or
-  `(none)`. Use `‹`/`›` to scroll long lists.
-- The ext/skill/mcp chips use red/yellow/green theme backgrounds. `pie` has no
-  chip background; `raw-log ✔` uses `toolSuccessBg`, while `raw-log ✘` and
-  `raw-log ⚠` use `toolErrorBg`. The middle gap uses `toolPendingBg` so the rest
-  of the bar reads as one surface. The bar spans the full terminal width with no
-  outer padding.
-- Names are display-only. The default footer is left intact; raw-log state is
-  shown only in the chip, not duplicated in the footer.
-
-Click handling requires fullscreen mode.
-
-[Full status chips documentation](docs/status-chips.md)
-
-## Dashboard
-
-Run `/pie dashboard` to open a fixed-height, fully bordered overlay:
-
-- search loaded extensions, skills, MCP servers, and user/assistant/tool messages
-- press `Enter` to read the selected message content; tool results are associated
-  with their assistant via `toolCallId` and grouped into its detail
-- cycle filters with `Tab`
-- inspect the pie version, context usage, session token totals, cache hit rate,
-  cost, and message/tool counts
-
-[Full dashboard documentation](docs/dashboard.md)
 
 ## Security
 

@@ -36,6 +36,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { openFilePreview } from './lib/file-lines-preview.ts';
 import { openPieDashboard } from './lib/pie-dashboard.ts';
+import { openSideChat } from './lib/side-chat.ts';
 import {
 	collectLoadedCounts,
 	PIE_STATUS_WIDGET_KEY,
@@ -86,6 +87,7 @@ interface PieHandlers {
 	clean(force: boolean): Promise<void> | void;
 	preview(target?: string): Promise<void> | void;
 	dashboard(): Promise<void> | void;
+	side(question?: string): Promise<void> | void;
 	help(text: string): void;
 }
 
@@ -175,6 +177,16 @@ function buildPieCommand(handlers?: PieHandlers): Command {
 		.allowExcessArguments(false)
 		.action(async () => {
 			await handlers?.dashboard();
+		});
+
+	program
+		.command('side')
+		.description('Open a temporary side conversation')
+		.argument('[question...]', 'initial question')
+		.helpOption(false)
+		.allowExcessArguments(false)
+		.action(async (question: string[] | undefined) => {
+			await handlers?.side(question?.length ? question.join(' ') : undefined);
 		});
 
 	program
@@ -727,6 +739,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 				clean: (force) => cleanLogs(ctx, force),
 				preview: (target) => openFilePreview(ctx, target),
 				dashboard: () => openPieDashboard(ctx, pi),
+				side: (question) => openSideChat(ctx, question),
 				help: (text) => ctx.ui.notify(text.trimEnd(), 'info')
 			});
 			try {

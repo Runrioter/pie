@@ -19,8 +19,8 @@ pi --pie-rawlog                 # start with logging enabled
 
 `/pie` supports argument completion for subcommands and `--force`.
 
-The `raw-log` chip below the editor shows `ON`, `OFF`, or `ERROR`. The default
-footer status is not used, so the state is not duplicated.
+The `raw-log` chip below the editor shows `✔` (ON), `✘` (OFF), or `⚠` (ERROR).
+The default footer status is not used, so the state is not duplicated.
 
 `/pie rawlog clean` deletes all `*.jsonl` files in the raw log directory after
 confirmation; `/pie rawlog clean --force` skips confirmation. If logging is
