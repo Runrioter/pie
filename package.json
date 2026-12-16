@@ -1,6 +1,6 @@
 {
 	"name": "@megorich/pie",
-	"version": "0.6.0",
+	"version": "0.7.0",
 	"description": "Pi extensions: a searchable dashboard, side chat, file previews and raw-log.",
 	"license": "MIT",
 	"author": "Runrioter <runrioter@gmail.com>",
