@@ -1,5 +1,8 @@
 # @megorich/pie
 
+[![CI](https://github.com/Runrioter/pie/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Runrioter/pie/actions/workflows/ci.yml)
+[![version](https://img.shields.io/npm/v/@megorich/pie?label=version)](https://www.npmjs.com/package/@megorich/pie)
+
 ![pie](assets/pie.png)
 
 Pi extensions: a searchable dashboard, side chat, file previews and raw-log.
