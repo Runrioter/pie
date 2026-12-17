@@ -320,6 +320,8 @@ for a local publish.
 ## CI and dependencies
 
 - CI runs on Node 22, 24, and 26.
+- CI skips pushes and pull requests that only change Markdown, docs, images, or
+  `LICENSE`.
 - CI is the source of truth for matrix Node versions. Do not install extra Node
   versions locally just to validate workflow changes; push and let CI verify.
 - The publish workflow uses Node 24 and npm 11 for Trusted Publishing.
