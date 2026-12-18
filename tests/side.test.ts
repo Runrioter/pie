@@ -87,9 +87,9 @@ function fakeTheme(): Theme {
 function makeController(
 	streamSimple: (model: unknown, context: any, options: unknown) => unknown,
 	tools: any[] = [],
-	thinkingLevel: 'off' | 'max' = 'off'
+	thinkingLevel: 'off' | 'max' = 'off',
+	theme: Theme = fakeTheme()
 ) {
-	const theme = fakeTheme();
 	const ctx = {
 		mode: 'tui',
 		cwd: process.cwd(),
@@ -134,13 +134,24 @@ function fakeFullscreenUi(
 	let customCalls = 0;
 	const mainRoot = { render: (_width: number) => ['MAIN'], invalidate() {}, handleInput() {} };
 	const mainFocus = { render: () => ['main focus'], invalidate() {}, handleInput() {} };
+	let paddingCalls = 0;
+	const mainEditor = {
+		borderColor: (text: string) => `<BORDER>${text}</BORDER>`,
+		getPaddingX: () => {
+			paddingCalls += 1;
+			return 2;
+		},
+		render: () => ['MAIN-EDITOR'],
+		invalidate() {}
+	};
+	const mainFooter = { render: (_width: number) => ['MAIN-FOOTER'], invalidate() {} };
 	layoutRoot = mainRoot;
 	focused = mainFocus;
 	const tui: any = {
 		mode: 'fullscreen',
 		[VIEWPORT_SYMBOL]: true,
 		terminal: { rows: 40, columns: 100 },
-		children: [],
+		children: [mainEditor, mainFooter],
 		get layoutRoot() {
 			return layoutRoot;
 		},
@@ -234,6 +245,11 @@ function fakeFullscreenUi(
 		ctx,
 		mainRoot,
 		mainFocus,
+		mainEditor,
+		mainFooter,
+		get paddingCalls() {
+			return paddingCalls;
+		},
 		get renders() {
 			return renders;
 		},
@@ -384,6 +400,71 @@ test('SideChatController disables reasoning for tag/parser conceptual questions'
 
 	await controller.submit('explain TCP vs UDP');
 	assert.equal(optionsSeen[1].reasoning, 'max');
+});
+
+test('SideChatController renders assistant markdown with theme styles', async () => {
+	const reply = assistantMessage([
+		{
+			type: 'text',
+			text: '# Heading\n\n**bold** and `code`\n\n```js\nconst x = 1;\n```'
+		}
+	]);
+	const markdownTheme = {
+		fg: (color: string, text: string) =>
+			color.startsWith('md') ? `<${color}>${text}</${color}>` : text,
+		bg: (_color: string, text: string) => text,
+		bold: (text: string) => `<bold>${text}</bold>`,
+		italic: (text: string) => `<italic>${text}</italic>`,
+		underline: (text: string) => `<underline>${text}</underline>`,
+		strikethrough: (text: string) => `<strike>${text}</strike>`
+	} as unknown as Theme;
+	const { controller } = makeController(() => fakeStream(reply), [], 'off', markdownTheme);
+
+	await controller.submit('hello');
+	const text = controller.conversationLines(100).join('\n');
+	assert.ok(text.includes('<mdHeading>'));
+	assert.ok(text.includes('<bold>'));
+	assert.ok(text.includes('<mdCode>'));
+	assert.ok(text.includes('<mdCodeBlockBorder>'));
+	assert.ok(text.includes('<mdCodeBlock>'));
+});
+
+test('SideChatController renders streaming markdown updates', async () => {
+	const textBlock = { type: 'text' as const, text: '' };
+	const partial = assistantMessage([textBlock], 'pending');
+	const final = assistantMessage([{ type: 'text', text: '# Heading' }]);
+	let controller: SideChatController;
+	const stream = {
+		async *[Symbol.asyncIterator]() {
+			yield { type: 'start', partial };
+			yield { type: 'text_start', contentIndex: 0, partial };
+			textBlock.text = '# Head';
+			yield { type: 'text_delta', contentIndex: 0, delta: '# Head', partial };
+			assert.ok(controller.conversationLines(100).join('\n').includes('<mdHeading>'));
+			textBlock.text = '# Heading';
+			yield { type: 'text_delta', contentIndex: 0, delta: 'ing', partial };
+			yield { type: 'text_end', contentIndex: 0, content: '# Heading', partial };
+			yield { type: 'done', reason: 'stop', message: final };
+		},
+		async result() {
+			return final;
+		}
+	};
+	const markdownTheme = {
+		fg: (color: string, text: string) =>
+			color.startsWith('md') ? `<${color}>${text}</${color}>` : text,
+		bg: (_color: string, text: string) => text,
+		bold: (text: string) => `<bold>${text}</bold>`,
+		italic: (text: string) => text,
+		underline: (text: string) => text,
+		strikethrough: (text: string) => text
+	} as unknown as Theme;
+	({ controller } = makeController(() => stream, [], 'off', markdownTheme));
+
+	await controller.submit('hello');
+	const text = controller.conversationLines(100).join('\n');
+	assert.ok(text.includes('<mdHeading>'));
+	assert.ok(text.includes('Heading'));
 });
 
 test('SideChatController runs a tool call and continues the turn', async () => {
@@ -782,6 +863,40 @@ test('fullscreen side tab isolates scrolling and copying from the main page', as
 		closeActiveSideChat();
 		resetSideTabState();
 		tui.stop();
+	}
+});
+
+test('SideChatTabPage reuses the main footer and editor styling', async () => {
+	resetSideTabState();
+	const reply = assistantMessage([{ type: 'text', text: 'Answer' }]);
+	const fake = fakeFullscreenUi(() => fakeStream(reply));
+	try {
+		await openSideChat(fake.ctx, 'hello');
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		const page = fake.tui.layoutRoot;
+		const lines: string[] = page.render(100);
+		const hintIndex = lines.findIndex((line) => line.includes('Enter send'));
+		const borderIndices = lines
+			.map((line, index) => (line.includes('<BORDER>') ? index : -1))
+			.filter((index) => index >= 0);
+		const statusIndex = lines.findIndex(
+			(line) => line.includes(' main ') && line.includes(' side ')
+		);
+		const footerIndex = lines.findIndex((line) => line.includes('MAIN-FOOTER'));
+		assert.ok(hintIndex >= 0);
+		assert.ok(borderIndices.length >= 2);
+		assert.ok(hintIndex < borderIndices[0]);
+		assert.ok(statusIndex > borderIndices[borderIndices.length - 1]);
+		assert.ok(footerIndex > statusIndex);
+		assert.equal(footerIndex, lines.length - 1);
+		assert.ok(fake.paddingCalls > 0);
+
+		fake.mainFooter.render = () => ['MAIN-FOOTER-UPDATED'];
+		const updated = page.render(100).join('\n');
+		assert.ok(updated.includes('MAIN-FOOTER-UPDATED'));
+	} finally {
+		closeActiveSideChat();
+		resetSideTabState();
 	}
 });
 

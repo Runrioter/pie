@@ -48,6 +48,7 @@ docs/file-lines.md                file-lines inline/overlay usage
 docs/status-chips.md              status chip usage and counts
 docs/dashboard.md                 dashboard search, messages, and token usage
 docs/side.md                      side-chat usage and controls
+docs/side-chat-retrospective.md   side-chat debugging retrospective
 assets/pie.png                    Gallery preview image
 assets/pie.svg                    Source for the gallery image
 TODO.md                           Known gaps and remaining work
@@ -173,8 +174,10 @@ Argument completion is derived from the same tree by `getPieCompletions`.
 - `extensions/side.ts` registers `/side`; `/pie side` is also wired in `raw-log.ts`.
   `extensions/lib/side-chat.ts` opens a fullscreen side-chat tab by swapping
   `ViewportTUI.setLayoutRoot()` between the original main layout root and a
-  `VStack` page with header, conversation `ScrollView`, input, status line, and
-  footer. It requires fullscreen TUI mode; there is no overlay fallback. The
+  `VStack` page with header, conversation `ScrollView`, input (an `Editor` with
+  the main editor's border color and padding; side-chat hints above its top
+  border), status line, and the main session footer reused from the main
+  layout. It requires fullscreen TUI mode; there is no overlay fallback. The
   main page is not rendered while the side tab is active, so wheel scrolling and
   selection/copy stay within the side conversation. `extensions/lib/side-tabs.ts`
   keeps the shared `main`/`side` tab state on `globalThis[Symbol.for(...)]`
@@ -199,7 +202,11 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   tool calls instead of executing them. Streaming
   content is wrapped incrementally (`IncrementalWrappedText`) and finalized
   messages are cached so long thinking blocks do not re-wrap on every render.
-  `session_shutdown` closes an open side tab and restores the main layout root.
+  Assistant text blocks render through `Markdown` with a theme built from the
+  active theme (streaming reuses one `Markdown` per text block; finalized lines
+  are cached), while thinking/tool-call blocks stay on the compact incremental
+  path. `session_shutdown` closes an open side tab and restores the main layout
+  root.
 - `extensions/lib/pie-dashboard.ts` is opened by `/pie dashboard` in
   `raw-log.ts` and uses a centered, fully bordered
   `ctx.ui.custom({ overlay: true })` dashboard. It searches loaded

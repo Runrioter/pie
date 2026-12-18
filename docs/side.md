@@ -15,7 +15,8 @@ to the current coding task. Part of [`@megorich/pie`](../README.md).
 - Opens as a separate fullscreen tab, not as an overlay on top of the main
   transcript. The main page is not rendered underneath it.
 - The bottom status line shows `main` and `side` tabs while side chat is open.
-  Click a tab to switch pages.
+  Click a tab to switch pages. The side page reuses the main session footer at
+  the very bottom, so the bottom UI stays visually aligned when switching tabs.
 - Independent from the main coding session: messages are kept in memory only and
   are not written to the main session file.
 - Uses the current model and thinking level.
@@ -42,6 +43,14 @@ to the current coding task. Part of [`@megorich/pie`](../README.md).
 - The side conversation has its own `ScrollView`; wheel and page scrolling only
   move the side conversation, and copying selected text only includes side
   content.
+- The side input reuses the main editor's style (top/bottom borders, border
+  color, horizontal padding). Side-chat status and shortcut hints are shown
+  above the input's top border; the bottom order matches the main page: input,
+  status line, main footer.
+- Assistant answers are rendered as Markdown with the active theme (headings,
+  emphasis, lists, quotes, links, and syntax-highlighted code blocks), matching
+  the main transcript. Thinking blocks remain the compact dim `[thinking]`
+  display.
 - The header shows the model, `ephemeral`, and side token usage after replies.
 - Tool calls and tool results are shown inline in the conversation.
 - The `read` tool is only exposed when the message looks like a file/path
@@ -65,3 +74,7 @@ to the current coding task. Part of [`@megorich/pie`](../README.md).
 - Close the side tab before changing TUI mode.
 - Side chat uses `ctx.modelRegistry.streamSimple()` directly, so it does not
   modify the main session, append usage entries, or trigger main-session events.
+
+## Retrospective
+
+See [Side chat 调试复盘](./side-chat-retrospective.md) for the debugging history, root causes, and design decisions behind the fullscreen tab implementation.

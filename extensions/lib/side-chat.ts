@@ -1,8 +1,16 @@
-import type { ExtensionContext, Theme } from '@earendil-works/pi-coding-agent';
+import {
+	getSelectListTheme,
+	highlightCode,
+	type ExtensionContext,
+	type Theme
+} from '@earendil-works/pi-coding-agent';
 import {
 	type Component,
+	Editor,
+	type EditorTheme,
 	type Focusable,
-	Input,
+	Markdown,
+	type MarkdownTheme,
 	ScrollView,
 	type TUI,
 	type TuiMouseEvent,
@@ -39,7 +47,7 @@ const MAX_STREAM_RETRIES = 2;
 const RETRY_DELAYS = [100, 300];
 const CONTINUE_PROMPT = 'Continue exactly where you stopped. Do not repeat text you already wrote.';
 
-function appendLines(target: string[], source: string[]) {
+function appendLines(target: string[], source: readonly string[]) {
 	for (const line of source) target.push(line);
 }
 
@@ -61,6 +69,33 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 	});
 }
 
+function createSideMarkdownTheme(theme: Theme): MarkdownTheme {
+	return {
+		heading: (text) => theme.fg('mdHeading', text),
+		link: (text) => theme.fg('mdLink', text),
+		linkUrl: (text) => theme.fg('mdLinkUrl', text),
+		code: (text) => theme.fg('mdCode', text),
+		codeBlock: (text) => theme.fg('mdCodeBlock', text),
+		codeBlockBorder: (text) => theme.fg('mdCodeBlockBorder', text),
+		quote: (text) => theme.fg('mdQuote', text),
+		quoteBorder: (text) => theme.fg('mdQuoteBorder', text),
+		hr: (text) => theme.fg('mdHr', text),
+		listBullet: (text) => theme.fg('mdListBullet', text),
+		bold: (text) => (typeof theme.bold === 'function' ? theme.bold(text) : text),
+		italic: (text) => (typeof theme.italic === 'function' ? theme.italic(text) : text),
+		underline: (text) => (typeof theme.underline === 'function' ? theme.underline(text) : text),
+		strikethrough: (text) =>
+			typeof theme.strikethrough === 'function' ? theme.strikethrough(text) : text,
+		highlightCode: (code, lang) => {
+			try {
+				return highlightCode(code, lang);
+			} catch {
+				return code.split('\n').map((line) => theme.fg('mdCodeBlock', line));
+			}
+		}
+	};
+}
+
 type SideUsage = {
 	input: number;
 	output: number;
@@ -80,6 +115,8 @@ export class SideChatController {
 	private streamingSkipThinking = false;
 	private messageLineCache = new WeakMap<SideMessage, { width: number; lines: string[] }>();
 	private readonly streamingBlockCaches = new Map<object, IncrementalWrappedText>();
+	private readonly streamingMarkdown = new Map<object, Markdown>();
+	private readonly markdownTheme: MarkdownTheme;
 	private readonly dimStyle: (value: string) => string;
 	private readonly accentStyle: (value: string) => string;
 	private readonly usage: SideUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
@@ -106,6 +143,7 @@ export class SideChatController {
 		this.ctx = ctx;
 		this.model = model;
 		this.tools = tools;
+		this.markdownTheme = createSideMarkdownTheme(theme);
 		this.dimStyle = (value) => this.theme.fg('dim', value);
 		this.accentStyle = (value) => this.theme.fg('accent', value);
 	}
@@ -135,6 +173,22 @@ export class SideChatController {
 		}
 	}
 
+	private renderMarkdown(text: string, markdown?: Markdown): string[] {
+		try {
+			const component = markdown ?? new Markdown('', 1, 0, this.markdownTheme);
+			component.setText(text);
+			return [...component.render(this.contentWidth)];
+		} catch {
+			const lines: string[] = [];
+			this.pushWrapped(lines, text);
+			return lines;
+		}
+	}
+
+	private pushMarkdown(target: string[], text: string) {
+		appendLines(target, this.renderMarkdown(text));
+	}
+
 	private pushAssistantContent(target: string[], content: unknown, skipThinking = false) {
 		if (!Array.isArray(content)) return;
 		for (const part of content) {
@@ -147,7 +201,7 @@ export class SideChatController {
 				arguments?: unknown;
 			};
 			if (block.type === 'text' && typeof block.text === 'string') {
-				this.pushWrapped(target, block.text);
+				this.pushMarkdown(target, block.text);
 			} else if (block.type === 'thinking' && typeof block.thinking === 'string') {
 				if (skipThinking) continue;
 				this.pushWrapped(target, `[thinking] ${block.thinking}`, (value) =>
@@ -169,6 +223,7 @@ export class SideChatController {
 		target: string[],
 		content: unknown,
 		caches: Map<object, IncrementalWrappedText>,
+		markdowns: Map<object, Markdown>,
 		skipThinking = false
 	) {
 		if (!Array.isArray(content)) return;
@@ -187,7 +242,12 @@ export class SideChatController {
 				caches.set(block, cache);
 			}
 			if (block.type === 'text' && typeof block.text === 'string') {
-				appendLines(target, cache.update(block.text, this.contentWidth));
+				let markdown = markdowns.get(block);
+				if (!markdown) {
+					markdown = new Markdown('', 1, 0, this.markdownTheme);
+					markdowns.set(block, markdown);
+				}
+				appendLines(target, this.renderMarkdown(block.text, markdown));
 			} else if (block.type === 'thinking' && typeof block.thinking === 'string') {
 				if (skipThinking) continue;
 				appendLines(
@@ -214,6 +274,7 @@ export class SideChatController {
 			target,
 			content,
 			this.streamingBlockCaches,
+			this.streamingMarkdown,
 			this.streamingSkipThinking
 		);
 	}
@@ -224,11 +285,13 @@ export class SideChatController {
 			lines,
 			message.content,
 			this.streamingBlockCaches,
+			this.streamingMarkdown,
 			this.continuationAssistants.has(message)
 		);
 		lines.push('');
 		this.messageLineCache.set(message, { width: this.contentWidth, lines });
 		this.streamingBlockCaches.clear();
+		this.streamingMarkdown.clear();
 	}
 
 	conversationLines(width: number): string[] {
@@ -303,7 +366,7 @@ export class SideChatController {
 		);
 	}
 
-	footerLine(): string {
+	hintLine(): string {
 		const hint = this.busy
 			? 'Esc close · PgUp/PgDn scroll'
 			: 'Enter send · PgUp/PgDn scroll · Esc close';
@@ -313,6 +376,7 @@ export class SideChatController {
 	invalidate(): void {
 		this.messageLineCache = new WeakMap();
 		this.streamingBlockCaches.clear();
+		this.streamingMarkdown.clear();
 		this.version += 1;
 	}
 
@@ -326,6 +390,7 @@ export class SideChatController {
 
 	private async streamAssistant(signal: AbortSignal): Promise<SideAssistantMessage | undefined> {
 		this.streamingBlockCaches.clear();
+		this.streamingMarkdown.clear();
 		const tools = this.toolsEnabledForTurn
 			? this.tools.map((tool) => ({
 					name: tool.name,
@@ -358,6 +423,7 @@ export class SideChatController {
 			if (event.type === 'error') {
 				this.streaming = undefined;
 				this.streamingBlockCaches.clear();
+				this.streamingMarkdown.clear();
 				throw new Error(event.error.errorMessage ?? 'Model request failed');
 			}
 			if ('partial' in event && event.partial) {
@@ -368,6 +434,7 @@ export class SideChatController {
 
 		this.streaming = undefined;
 		this.streamingBlockCaches.clear();
+		this.streamingMarkdown.clear();
 		throw new Error('Model stream ended without a response');
 	}
 
@@ -581,6 +648,8 @@ export class SideChatController {
 	dispose(): void {
 		this.closed = true;
 		this.abort();
+		this.streamingBlockCaches.clear();
+		this.streamingMarkdown.clear();
 		this.onChange = undefined;
 		this.onBusyChange = undefined;
 	}
@@ -632,39 +701,42 @@ class SideChatConversationView implements Component {
 }
 
 class SideChatInputView implements Component {
-	private readonly input: Input;
-	private readonly theme: Theme;
+	private readonly editor: Editor;
+	private readonly controller: SideChatController;
 
-	constructor(input: Input, theme: Theme) {
-		this.input = input;
-		this.theme = theme;
+	constructor(editor: Editor, controller: SideChatController) {
+		this.editor = editor;
+		this.controller = controller;
 	}
 
 	render(width: number): string[] {
 		const safeWidth = Math.max(1, width);
 		return [
-			this.theme.fg('border', '─'.repeat(safeWidth)),
-			...this.input.render(safeWidth).map((line) => truncateToWidth(line, safeWidth))
+			truncateToWidth(this.controller.hintLine(), safeWidth),
+			...this.editor.render(safeWidth)
 		];
 	}
 
 	invalidate(): void {
-		this.input.invalidate();
+		this.editor.invalidate();
 	}
 }
 
-class SideChatFooterView implements Component {
-	private readonly controller: SideChatController;
+class SideChatMainFooterView implements Component {
+	private readonly footer: Component | undefined;
 
-	constructor(controller: SideChatController) {
-		this.controller = controller;
+	constructor(footer: Component | undefined) {
+		this.footer = footer;
 	}
 
 	render(width: number): string[] {
-		return [truncateToWidth(this.controller.footerLine(), Math.max(1, width))];
+		if (!this.footer) return [];
+		return [...this.footer.render(width)];
 	}
 
-	invalidate(): void {}
+	invalidate(): void {
+		this.footer?.invalidate?.();
+	}
 }
 
 class SideTabBar implements Component {
@@ -715,7 +787,7 @@ class SideTabBar implements Component {
 class SideChatTabPage extends VStack implements Focusable {
 	private readonly tui: TUI;
 	private readonly controller: SideChatController;
-	private readonly input: Input;
+	private readonly editor: Editor;
 	private readonly conversationView: SideChatConversationView;
 	private readonly scrollView: ScrollView;
 	private readonly onClose: () => void;
@@ -726,13 +798,12 @@ class SideChatTabPage extends VStack implements Focusable {
 		theme: Theme,
 		controller: SideChatController,
 		statusWidget: Component,
+		mainFooter: Component | undefined,
+		editorTheme: EditorTheme,
+		paddingX: number,
 		onClose: () => void
 	) {
-		const input = new Input({
-			prompt: theme.fg('accent', '> '),
-			placeholder: 'Ask a side question…',
-			placeholderStyle: (text) => theme.fg('dim', text)
-		});
+		const editor = new Editor(tui, editorTheme, { paddingX });
 		const conversationView = new SideChatConversationView(controller);
 		const scrollView = new ScrollView(conversationView, {
 			follow: 'end',
@@ -743,24 +814,23 @@ class SideChatTabPage extends VStack implements Focusable {
 			scrollbarThumbStyle: (text) => theme.fg('scrollbarThumb', text)
 		});
 		const headerView = new SideChatHeaderView(controller, theme);
-		const inputView = new SideChatInputView(input, theme);
-		const footerView = new SideChatFooterView(controller);
+		const inputView = new SideChatInputView(editor, controller);
+		const footerView = new SideChatMainFooterView(mainFooter);
 		super([
 			{ component: headerView, basis: 'auto', grow: 0, shrink: 0, minSize: 1 },
 			{ component: scrollView, basis: 'auto', grow: 1, shrink: 1, minSize: 1 },
 			{ component: inputView, basis: 'auto', grow: 0, shrink: 0, minSize: 1 },
 			{ component: statusWidget, basis: 'auto', grow: 0, shrink: 0, minSize: 1 },
-			{ component: footerView, basis: 'auto', grow: 0, shrink: 0, minSize: 1 }
+			{ component: footerView, basis: 'auto', grow: 0, shrink: 0, minSize: 0 }
 		]);
 		this.tui = tui;
 		this.controller = controller;
-		this.input = input;
+		this.editor = editor;
 		this.conversationView = conversationView;
 		this.scrollView = scrollView;
 		this.onClose = onClose;
-		this.input.onSubmit = (value) => {
+		this.editor.onSubmit = (value) => {
 			if (this.controller.isBusy()) return;
-			this.input.setValue('');
 			this.scrollView.scrollToEnd();
 			void this.controller.submit(value);
 		};
@@ -772,7 +842,7 @@ class SideChatTabPage extends VStack implements Focusable {
 
 	set focused(value: boolean) {
 		this._focused = value;
-		this.input.focused = value;
+		this.editor.focused = value;
 	}
 
 	handleInput(data: string): void {
@@ -780,7 +850,8 @@ class SideChatTabPage extends VStack implements Focusable {
 			this.onClose();
 			return;
 		}
-		this.input.handleInput(data);
+		this.editor.disableSubmit = this.controller.isBusy();
+		this.editor.handleInput(data);
 		this.tui.requestRender();
 	}
 
@@ -795,11 +866,72 @@ class SideChatTabPage extends VStack implements Focusable {
 	}
 
 	handleBusyChange(busy: boolean): void {
+		this.editor.disableSubmit = busy;
 		const state = getSideTabState();
 		if (state.streaming === busy) return;
 		state.streaming = busy;
 		this.tui.requestRender();
 	}
+}
+
+function findMainFooter(tui: TUI, mainRoot: Component): Component | undefined {
+	const children = (tui as unknown as { children?: Component[] }).children;
+	if (Array.isArray(children) && children.length > 0) {
+		return children[children.length - 1];
+	}
+	const rootEntries = (mainRoot as unknown as { entries?: Array<{ component?: Component }> })
+		.entries;
+	if (Array.isArray(rootEntries) && rootEntries.length > 0) {
+		const dock = rootEntries[rootEntries.length - 1]?.component;
+		const dockEntries = (dock as unknown as { entries?: Array<{ component?: Component }> })
+			?.entries;
+		if (Array.isArray(dockEntries) && dockEntries.length > 0) {
+			return dockEntries[dockEntries.length - 1]?.component;
+		}
+	}
+	return undefined;
+}
+
+type MainEditorLike = {
+	borderColor?: (text: string) => string;
+	getPaddingX?: () => number;
+};
+
+function findMainEditor(tui: TUI, mainRoot: Component): MainEditorLike | undefined {
+	const seen = new Set<unknown>();
+	const visit = (component: unknown): MainEditorLike | undefined => {
+		if (!component || typeof component !== 'object' || seen.has(component)) return undefined;
+		seen.add(component);
+		const candidate = component as {
+			getPaddingX?: unknown;
+			children?: unknown[];
+			entries?: Array<{ component?: unknown }>;
+		};
+		if (typeof candidate.getPaddingX === 'function') {
+			return candidate as MainEditorLike;
+		}
+		if (Array.isArray(candidate.children)) {
+			for (const child of candidate.children) {
+				const found = visit(child);
+				if (found) return found;
+			}
+		}
+		if (Array.isArray(candidate.entries)) {
+			for (const entry of candidate.entries) {
+				const found = visit(entry?.component);
+				if (found) return found;
+			}
+		}
+		return undefined;
+	};
+	const children = (tui as unknown as { children?: unknown[] }).children;
+	if (Array.isArray(children)) {
+		for (const child of children) {
+			const found = visit(child);
+			if (found) return found;
+		}
+	}
+	return visit(mainRoot);
 }
 
 export async function openSideChat(ctx: ExtensionContext, initialQuestion?: string): Promise<void> {
@@ -875,14 +1007,23 @@ export async function openSideChat(ctx: ExtensionContext, initialQuestion?: stri
 		ctx.ui.notify('Side chat requires fullscreen TUI mode', 'error');
 		return;
 	}
+	const sideTheme = theme;
 	const mainFocus =
 		(
 			viewportTui as unknown as { getFocusedComponent?: () => Component | null }
 		).getFocusedComponent?.() ?? null;
 
 	const tools = createSideTools(ctx.cwd);
-	const controller = new SideChatController(theme, ctx, model, tools);
-	const statusWidget = tabState.createStatusWidget?.(viewportTui, theme) ?? new SideTabBar(theme);
+	const controller = new SideChatController(sideTheme, ctx, model, tools);
+	const statusWidget =
+		tabState.createStatusWidget?.(viewportTui, sideTheme) ?? new SideTabBar(theme);
+	const mainFooter = findMainFooter(viewportTui, mainRoot);
+	const mainEditor = findMainEditor(viewportTui, mainRoot);
+	const editorTheme: EditorTheme = {
+		borderColor: mainEditor?.borderColor ?? ((text) => sideTheme.fg('borderMuted', text)),
+		selectList: getSelectListTheme()
+	};
+	const paddingX = mainEditor?.getPaddingX?.() ?? 0;
 	let closed = false;
 	let page: SideChatTabPage | undefined;
 
@@ -921,7 +1062,16 @@ export async function openSideChat(ctx: ExtensionContext, initialQuestion?: stri
 		viewportTui.requestRender();
 	};
 
-	page = new SideChatTabPage(viewportTui, theme, controller, statusWidget, close);
+	page = new SideChatTabPage(
+		viewportTui,
+		sideTheme,
+		controller,
+		statusWidget,
+		mainFooter,
+		editorTheme,
+		paddingX,
+		close
+	);
 	controller.setCallbacks(
 		() => page?.handleContentChange(),
 		(busy) => page?.handleBusyChange(busy)
