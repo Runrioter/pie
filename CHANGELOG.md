@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/Runrioter/pie/compare/v0.7.0...v0.7.1) (2026-12-18)
+
+### Features
+
+- move side chat to a fullscreen tab ([a58a32e](https://github.com/Runrioter/pie/commit/a58a32eacd3172c7c492f68db964cad9f2f92fe0))
+- polish side chat tab UI and markdown ([f6a9905](https://github.com/Runrioter/pie/commit/f6a99056092f12561923abe893627bd6ae920373))
+
 ## [0.7.0](https://github.com/Runrioter/pie/compare/v0.6.0...v0.7.0) (2026-12-16)
 
 ### Features
