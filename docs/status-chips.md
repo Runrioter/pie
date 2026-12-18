@@ -7,7 +7,8 @@ A clickable status line shown below the editor. Part of
 🥧 pie  raw-log ✔                    ext: 3 skill: 1 mcp: 1
 ```
 
-The `pie`/`raw-log` group is on the left; `ext`/`skill`/`mcp` are right-aligned.
+The `main`/`side` tabs (shown while side chat is open), `pie`, and `raw-log`
+group are on the left; `ext`/`skill`/`mcp` are right-aligned.
 Chips within each group are adjacent with no gaps. The space between the two
 groups flexes with the terminal width and uses the `toolPendingBg` theme token,
 so the whole bar reads as one surface. The widget is a single line with no outer
@@ -17,6 +18,7 @@ padding or blank lines; the bar spans the full terminal width.
 
 | chip                | meaning                                    |
 | ------------------- | ------------------------------------------ |
+| `main` / `side`     | Page tabs while side chat is open          |
 | `pie`               | Pie package information (bold, no chip bg) |
 | `raw-log ✔ / ✘ / ⚠` | ON (green) / OFF (red) / ERROR (red)       |
 | `ext: N`            | Loaded extension count (red background)    |
@@ -25,6 +27,9 @@ padding or blank lines; the bar spans the full terminal width.
 
 ## Interactions
 
+- While side chat is open, click `main` or `side` to switch pages. The active
+  tab uses `selectedBg`; the inactive tab uses `toolPendingBg`. `side ●` means
+  the side conversation is still streaming while you are on the main tab.
 - Click `pie` to open the package details overlay.
 - Click `raw-log` to toggle logging. `ERROR` retries enabling.
 - Click `ext`, `skill`, or `mcp` to expand its names horizontally in the same
@@ -48,7 +53,7 @@ padding or blank lines; the bar spans the full terminal width.
   - MCP servers are derived from extension registrations and `mcp__<server>__`
     tool names.
 - Colors come from the active theme: `toolErrorBg`, `searchMatchBg`,
-  `toolSuccessBg`, and `toolPendingBg` for the bar background. `pie` has no chip
-  background; `raw-log ✔` uses `toolSuccessBg`; `raw-log ✘` and `raw-log ⚠` use
-  `toolErrorBg`; no colors are hard-coded.
+  `toolSuccessBg`, `toolPendingBg`, and `selectedBg` for the active tab. `pie`
+  has no chip background; `raw-log ✔` uses `toolSuccessBg`; `raw-log ✘` and
+  `raw-log ⚠` use `toolErrorBg`; no colors are hard-coded.
 - The widget is cleared on session shutdown and recreated on session start.

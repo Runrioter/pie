@@ -10,6 +10,7 @@ import {
 	truncateToWidth,
 	visibleWidth
 } from '@earendil-works/pi-tui';
+import { getSideTabState } from './side-tabs.ts';
 
 export const PIE_STATUS_WIDGET_KEY = 'pie-status';
 
@@ -174,13 +175,34 @@ export class PieStatusWidget implements Component {
 		this.ranges = [];
 		this.maxScroll = 0;
 
-		// Left group: pie + raw-log.
-		const leftPlain = piePlain + rawPlain;
-		const leftStyled = pieStyled + rawStyled;
+		// Left group: optional main/side tabs, then pie + raw-log.
+		const tabState = getSideTabState();
+		let tabPlain = '';
+		let tabStyled = '';
+		const tabRanges: ChipRange[] = [];
+		if (tabState.open) {
+			const tabs: Array<{ key: 'main' | 'side'; label: string }> = [
+				{ key: 'main', label: ' main ' },
+				{ key: 'side', label: tabState.streaming ? ' side ● ' : ' side ' }
+			];
+			for (const tab of tabs) {
+				const start = visibleWidth(tabPlain);
+				tabPlain += tab.label;
+				const active = tabState.active === tab.key;
+				const background = active ? 'selectedBg' : 'toolPendingBg';
+				const foreground = active ? 'text' : 'muted';
+				tabStyled += this.theme.bg(background, this.theme.fg(foreground, tab.label));
+				tabRanges.push({ start, end: visibleWidth(tabPlain), key: `tab-${tab.key}` });
+			}
+		}
+		const tabWidth = visibleWidth(tabPlain);
+		const leftPlain = tabPlain + piePlain + rawPlain;
+		const leftStyled = tabStyled + pieStyled + rawStyled;
 		const leftWidth = visibleWidth(leftPlain);
 		const leftRanges: ChipRange[] = [
-			{ start: 0, end: visibleWidth(piePlain), key: 'pie' },
-			{ start: visibleWidth(piePlain), end: leftWidth, key: 'rawlog' }
+			...tabRanges,
+			{ start: tabWidth, end: tabWidth + visibleWidth(piePlain), key: 'pie' },
+			{ start: tabWidth + visibleWidth(piePlain), end: leftWidth, key: 'rawlog' }
 		];
 
 		// Right group: ext + skill + mcp, anchored to the right edge.
@@ -278,6 +300,10 @@ export class PieStatusWidget implements Component {
 		const hit = this.ranges.find((range) => x >= range.start && x < range.end);
 		if (!hit) return undefined;
 
+		if (hit.key === 'tab-main' || hit.key === 'tab-side') {
+			getSideTabState().switchTab?.(hit.key === 'tab-main' ? 'main' : 'side');
+			return { handled: true };
+		}
 		if (hit.key === 'pie') {
 			void this.openPieDetails();
 			return { handled: true };

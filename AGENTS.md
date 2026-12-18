@@ -25,8 +25,9 @@ extensions/lib/file-lines-preview.ts Scrollable overlay preview + shared readLin
 extensions/lib/pie-status-widget.ts Clickable status chips + details overlay
 extensions/lib/pie-dashboard.ts   Searchable dashboard overlay + messages/token usage
 extensions/lib/pie-dashboard-helpers.ts Pure dashboard filtering/usage helpers
-extensions/lib/side-chat.ts       Side-chat overlay + in-process model loop
+extensions/lib/side-chat.ts       Fullscreen side-chat tab + in-process model loop
 extensions/lib/side-helpers.ts    Side-chat prompt, types, and formatting helpers
+extensions/lib/side-tabs.ts       Shared main/side tab state across extensions
 extensions/lib/side-tools.ts      Side-chat read-only tool definitions
 extensions/lib/raw-log-helpers.ts Pure helpers (redaction, serialization, etc.)
 extensions/lib/file-lines-helpers.ts Pure file-line parsing/formatting helpers
@@ -35,7 +36,7 @@ tests/raw-log.test.ts             Fake pi/ctx integration tests
 tests/file-lines.test.ts          File-line preview tests
 tests/pie-status.test.ts          Status chip and count tests
 tests/pie-dashboard.test.ts       Dashboard helper/component tests
-tests/side.test.ts                Side-chat helper/overlay tests
+tests/side.test.ts                Side-chat controller/tab/status tests
 .github/workflows/ci.yml          CI on Node 22, 24, and 26
 .github/workflows/publish.yml     Tag-triggered npm Trusted Publishing
 .github/dependabot.yml            npm and GitHub Actions updates
@@ -170,12 +171,35 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   range to the editor token on `Enter`. If the model should receive the lines,
   add an `input` transform separately.
 - `extensions/side.ts` registers `/side`; `/pie side` is also wired in `raw-log.ts`.
-  `extensions/lib/side-chat.ts` opens a
-  centered, fully bordered overlay and runs an in-process model loop through
+  `extensions/lib/side-chat.ts` opens a fullscreen side-chat tab by swapping
+  `ViewportTUI.setLayoutRoot()` between the original main layout root and a
+  `VStack` page with header, conversation `ScrollView`, input, status line, and
+  footer. It requires fullscreen TUI mode; there is no overlay fallback. The
+  main page is not rendered while the side tab is active, so wheel scrolling and
+  selection/copy stay within the side conversation. `extensions/lib/side-tabs.ts`
+  keeps the shared `main`/`side` tab state on `globalThis[Symbol.for(...)]`
+  because Pi loads each extension with a separate module cache. The bottom
+  `PieStatusWidget` renders clickable `main`/`side` tabs and a `side ●`
+  streaming indicator; the side page gets its own status widget through the
+  factory registered by `raw-log.ts`. A hidden zero-size overlay guards TUI mode
+  switching and provides the TUI instance/lifecycle. The model loop runs through
   `ctx.modelRegistry.streamSimple()` with a dedicated general-purpose system
   prompt. Side messages are ephemeral and never written to the main session.
   The only tool is `read` (via `createReadTool`); there is no write/edit/bash or
-  web search. The `sideOpen` guard prevents stacking.
+  web search. The shared tab state prevents stacking. The `read` tool is only
+  exposed for file/path requests (conceptual questions get no tools), and
+  questions about chat templates, thinking tags, special tokens, or tool-call
+  formats disable reasoning for that turn plus a prompt guard against literal
+  tags/special tokens, because server-side reasoning/tool parsers can otherwise
+  split or misparse quoted tags. The loop retries transient stream errors (and
+  streams that end without a terminal event) up to 2 times, continues
+  `length`-truncated replies up to 3 times with a hidden continuation prompt
+  when the reply already has answer text (thinking-only truncations stop with a
+  notice), hides thinking blocks from continuation replies, and fails truncated
+  tool calls instead of executing them. Streaming
+  content is wrapped incrementally (`IncrementalWrappedText`) and finalized
+  messages are cached so long thinking blocks do not re-wrap on every render.
+  `session_shutdown` closes an open side tab and restores the main layout root.
 - `extensions/lib/pie-dashboard.ts` is opened by `/pie dashboard` in
   `raw-log.ts` and uses a centered, fully bordered
   `ctx.ui.custom({ overlay: true })` dashboard. It searches loaded
@@ -260,8 +284,8 @@ Argument completion is derived from the same tree by `getPieCompletions`.
   session usage aggregation, formatting, overlay rendering, detail
   opening/closing, search, filter cycling, and closing.
 - Side-chat tests live in `tests/side.test.ts`; they cover the read-only tool
-  set, file reading, overlay streaming, tool-call rounds, and command
-  registration.
+  set, file reading, controller streaming, tool-call rounds, fullscreen tab
+  switching/closing, status-line tabs, and command registration.
 - Use temporary directories and clean them up in `finally`.
 - Run `npm run format` before committing. CI runs `check`, `test`, and
   `format:check` on Node 22, 24, and 26.

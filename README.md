@@ -30,12 +30,13 @@ Run `/pie dashboard` to open a fixed-height, fully bordered overlay:
 ## Side chat
 
 Run `/side` or `/pie side` (optionally with a question) to open a temporary,
-read-only side conversation:
+read-only side conversation in its own fullscreen tab:
 
 - independent from the main coding session and not saved
 - uses the current model and thinking level
 - only tool: `read` (read-only files); no write, edit, bash, or web search
-- `Enter` send, `PageUp`/`PageDown` scroll, `Esc` abort/close
+- switch tabs by clicking `main` / `side` in the bottom status line
+- `Enter` send, `PageUp`/`PageDown` scroll, `Esc` close the side tab
 
 [Full side chat documentation](docs/side.md)
 

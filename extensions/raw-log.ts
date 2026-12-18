@@ -32,11 +32,14 @@ import { Command, CommanderError } from 'commander';
 import {
 	CONFIG_DIR_NAME,
 	type ExtensionAPI,
-	type ExtensionContext
+	type ExtensionContext,
+	type Theme
 } from '@earendil-works/pi-coding-agent';
+import type { TUI } from '@earendil-works/pi-tui';
 import { openFilePreview } from './lib/file-lines-preview.ts';
 import { openPieDashboard } from './lib/pie-dashboard.ts';
 import { openSideChat } from './lib/side-chat.ts';
+import { getSideTabState, resetSideTabState } from './lib/side-tabs.ts';
 import {
 	collectLoadedCounts,
 	PIE_STATUS_WIDGET_KEY,
@@ -366,21 +369,21 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 				requestStatusRender = undefined;
 				return;
 			}
-			ctx.ui.setWidget(
-				PIE_STATUS_WIDGET_KEY,
-				(tui, theme) => {
-					requestStatusRender = () => tui.requestRender();
-					return new PieStatusWidget(
-						tui,
-						theme,
-						ctx,
-						() => ({ enabled, broken, logFile, logDir, sessionId }),
-						() => collectLoadedCounts(pi),
-						() => setLogging(ctx, !enabled)
-					);
-				},
-				{ placement: 'belowEditor' }
-			);
+			const createStatusWidget = (tui: TUI, theme: Theme) => {
+				requestStatusRender = () => tui.requestRender();
+				return new PieStatusWidget(
+					tui,
+					theme,
+					ctx,
+					() => ({ enabled, broken, logFile, logDir, sessionId }),
+					() => collectLoadedCounts(pi),
+					() => setLogging(ctx, !enabled)
+				);
+			};
+			getSideTabState().createStatusWidget = createStatusWidget;
+			ctx.ui.setWidget(PIE_STATUS_WIDGET_KEY, createStatusWidget, {
+				placement: 'belowEditor'
+			});
 		}
 
 		function markBroken(ctx: ExtensionContext, error: unknown) {
@@ -906,6 +909,7 @@ export function createRawLogExtension(options: RawLogOptions = {}) {
 		});
 
 		pi.on('session_shutdown', async (event, ctx) => {
+			resetSideTabState();
 			if (ctx.mode === 'tui') ctx.ui.setWidget(PIE_STATUS_WIDGET_KEY, undefined);
 			requestStatusRender = undefined;
 			if (enabled) {
