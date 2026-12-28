@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/Runrioter/pie/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Runrioter/pie/actions/workflows/ci.yml)
 [![version](https://img.shields.io/npm/v/@megorich/pie?label=version)](https://www.npmjs.com/package/@megorich/pie)
+[![pi.dev](https://img.shields.io/badge/pi.dev-%40megorich%2Fpie-blue)](https://pi.dev/packages/@megorich/pie?q=%40megorich%2Fpie)
 
 ![pie](assets/pie.png)
 
@@ -13,6 +14,8 @@ Pi extensions: a searchable dashboard, side chat, file previews and raw-log.
 pi install npm:@megorich/pie          # global (~/.pi/agent/settings.json)
 pi install --local npm:@megorich/pie  # project only (.pi/settings.json)
 ```
+
+View the package on [pi.dev](https://pi.dev/packages/@megorich/pie?q=%40megorich%2Fpie).
 
 ## Dashboard
 
